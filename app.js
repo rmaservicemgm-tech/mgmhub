@@ -2144,6 +2144,37 @@
   const CACHE_KEY_HOME_BLOCKS = 'MGM_CACHE_HOME_BLOCKS_ORDER';
   const CACHE_KEY_HOME_NAV = 'MGM_CACHE_HOME_NAV';
   const CACHE_KEY_CLOSURE_NOTICE = 'MGM_CACHE_CLOSURE_NOTICE';
+  const CACHE_KEY_APP_LOGO = 'MGM_CACHE_APP_LOGO';
+  const DEFAULT_APP_LOGO_URL = 'https://mgmpty.odoo.com/web/image/68369-dbd5e226/Logo%20MGM.png';
+
+  function applyMgmAppLogo(logoConfig) {
+    const logos = document.querySelectorAll('.brand-logo-img, #install-logo, #mgm-global-loader img');
+    if (!logos.length) return false;
+
+    let logoUrl = DEFAULT_APP_LOGO_URL;
+    if (logoConfig && typeof logoConfig === 'object') {
+      const start = String(logoConfig.fecha_inicio || '');
+      const end = String(logoConfig.fecha_fin || '');
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const isActive = logoConfig.activa === true || ['true', 'si', 'sí', '1', 'yes'].includes(String(logoConfig.activa).trim().toLowerCase());
+      const isValidDateRange = /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && start <= end;
+      if (isActive && isValidDateRange && today >= start && today <= end && /^https?:\/\/\S+$/i.test(String(logoConfig.logo_url || ''))) {
+        logoUrl = String(logoConfig.logo_url).trim();
+      }
+    }
+
+    logos.forEach(logo => {
+      if (logo.src === logoUrl) return;
+      logo.onerror = () => {
+        logo.onerror = null;
+        logo.src = DEFAULT_APP_LOGO_URL;
+      };
+      logo.src = logoUrl;
+    });
+    return true;
+  }
+  window.applyMgmAppLogo = applyMgmAppLogo;
 
   window.applyHomeNavConfig = function (items) {
     const nav = document.querySelector('.bottom-nav');
@@ -2289,6 +2320,8 @@
       if (cachedNav) window.applyHomeNavConfig(JSON.parse(cachedNav));
       const cachedClosureNotice = localStorage.getItem(CACHE_KEY_CLOSURE_NOTICE);
       if (cachedClosureNotice) window.applyMgmClosureNotice(JSON.parse(cachedClosureNotice), false);
+      const cachedAppLogo = localStorage.getItem(CACHE_KEY_APP_LOGO);
+      if (cachedAppLogo) applyMgmAppLogo(JSON.parse(cachedAppLogo));
     } catch (error) {
       console.warn('[Home Config] No se pudo aplicar la configuración guardada localmente:', error);
     }
@@ -2330,6 +2363,15 @@
           if (data.avisoCierreWarning) {
             console.warn('[Home Config] Aviso de cierre:', data.avisoCierreWarning);
           }
+        }
+        if (Object.prototype.hasOwnProperty.call(data, 'logo')) {
+          applyMgmAppLogo(data.logo);
+          if (data.logo) {
+            localStorage.setItem(CACHE_KEY_APP_LOGO, JSON.stringify(data.logo));
+          } else {
+            localStorage.removeItem(CACHE_KEY_APP_LOGO);
+          }
+          if (data.logoWarning) console.warn('[Home Config] Configuración de logo:', data.logoWarning);
         }
       }
     } catch (err) {
@@ -10528,6 +10570,15 @@ function applyHomeBlocksOrder(blocks, modo) {
 
 function loadHomeCardsOrder(scriptUrl) {
   if (!scriptUrl) return;
+  try {
+    var cachedAppLogo = localStorage.getItem('MGM_CACHE_APP_LOGO');
+    if (cachedAppLogo && typeof window.applyMgmAppLogo === 'function') {
+      window.applyMgmAppLogo(JSON.parse(cachedAppLogo));
+    }
+  } catch (error) {
+    console.warn('[Home Config] No se pudo aplicar el logo guardado localmente:', error);
+  }
+
   fetch(scriptUrl + '?action=get_home_config')
     .then(function(r) { return r.json(); })
     .then(function(data) {
@@ -10560,6 +10611,15 @@ function loadHomeCardsOrder(scriptUrl) {
         if (data.avisoCierreWarning) {
           console.warn('[Home Config] Aviso de cierre:', data.avisoCierreWarning);
         }
+      }
+      if (Object.prototype.hasOwnProperty.call(data, 'logo') && typeof window.applyMgmAppLogo === 'function') {
+        window.applyMgmAppLogo(data.logo);
+        if (data.logo) {
+          localStorage.setItem('MGM_CACHE_APP_LOGO', JSON.stringify(data.logo));
+        } else {
+          localStorage.removeItem('MGM_CACHE_APP_LOGO');
+        }
+        if (data.logoWarning) console.warn('[Home Config] Configuración de logo:', data.logoWarning);
       }
     })
     .catch(function() {});
