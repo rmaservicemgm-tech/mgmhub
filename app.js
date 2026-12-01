@@ -9474,28 +9474,23 @@ window.closeReferralQRModal = function () {
     const currentMonth = new Date().getMonth();
     // Si es diciembre (11)
     if (currentMonth === 11) {
-      // Usamos setInterval por si la vista tarda en cargar o se renderiza dinamicamente
-      const checkExist = setInterval(function () {
-        const viewPuntos = document.querySelector('#view-puntos .view-content') || document.querySelector('.view-content');
-        if (viewPuntos) {
-          const warningBanner = document.createElement('div');
-          warningBanner.style.backgroundColor = '#fff3cd';
-          warningBanner.style.color = '#856404';
-          warningBanner.style.padding = '12px';
-          warningBanner.style.textAlign = 'center';
-          warningBanner.style.fontWeight = 'bold';
-          warningBanner.style.margin = '10px 15px';
-          warningBanner.style.borderRadius = '8px';
-          warningBanner.style.border = '1px solid #ffeeba';
-          warningBanner.innerHTML = '⚠️ Recuerda que tus puntos vencerán y volverán a cero el 31 de diciembre. ¡Aprovecha y canjéalos pronto!';
+      const puntosView = document.getElementById('view-puntos');
+      const puntosSubnav = puntosView && puntosView.querySelector('.puntos-subnav');
+      if (!puntosSubnav || document.getElementById('puntos-expiration-banner')) return;
 
-          viewPuntos.insertBefore(warningBanner, viewPuntos.firstChild);
-          clearInterval(checkExist);
-        }
-      }, 1000);
+      const warningBanner = document.createElement('div');
+      warningBanner.id = 'puntos-expiration-banner';
+      warningBanner.style.backgroundColor = '#fff3cd';
+      warningBanner.style.color = '#856404';
+      warningBanner.style.padding = '12px';
+      warningBanner.style.textAlign = 'center';
+      warningBanner.style.fontWeight = 'bold';
+      warningBanner.style.margin = '10px 15px';
+      warningBanner.style.borderRadius = '8px';
+      warningBanner.style.border = '1px solid #ffeeba';
+      warningBanner.textContent = '⚠️ Recuerda que tus puntos vencerán y volverán a cero el 31 de diciembre. ¡Aprovecha y canjéalos pronto!';
 
-      // Limpiar intervalo despues de 10 segundos para no dejarlo infinito
-      setTimeout(() => clearInterval(checkExist), 10000);
+      puntosSubnav.insertAdjacentElement('afterend', warningBanner);
     }
   });
 
