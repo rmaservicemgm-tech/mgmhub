@@ -2108,32 +2108,73 @@
   // MÓDULO PROMOCIONES DEL MES (PROMOS_GAS_URL)
   // ══════════════════════════════════════════════════════════════════════════════
 
+  function getPromoPublicationTime(promo) {
+    const value = promo.fecha_inicio || promo.fechaInicio || promo.fecha_publicacion
+      || promo.fechaPublicacion || promo.fecha_creacion || promo.created_at || promo.createdAt;
+    if (value instanceof Date) return isNaN(value.getTime()) ? null : value.getTime();
+    if (typeof value === 'number') return isNaN(new Date(value).getTime()) ? null : value;
+
+    const dateText = String(value || '').trim();
+    if (!dateText) return null;
+    const localDate = dateText.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (localDate) {
+      const date = new Date(
+        Number(localDate[3]),
+        Number(localDate[2]) - 1,
+        Number(localDate[1]),
+        Number(localDate[4] || 0),
+        Number(localDate[5] || 0),
+        Number(localDate[6] || 0)
+      );
+      return isNaN(date.getTime()) ? null : date.getTime();
+    }
+
+    const timestamp = new Date(dateText).getTime();
+    return isNaN(timestamp) ? null : timestamp;
+  }
+
+  function sortPromosNewestFirst(promos) {
+    return promos
+      .map((promo, index) => ({ promo, index, publishedAt: getPromoPublicationTime(promo) }))
+      .sort((a, b) => {
+        if (a.publishedAt === null && b.publishedAt !== null) return 1;
+        if (a.publishedAt !== null && b.publishedAt === null) return -1;
+        if (a.publishedAt !== null && b.publishedAt !== null && a.publishedAt !== b.publishedAt) {
+          return b.publishedAt - a.publishedAt;
+        }
+        return a.index - b.index;
+      })
+      .map(item => item.promo);
+  }
+
   async function fetchPromosFromGAS() {
     try {
       const res = await fetch(CFG.PROMOS_GAS_URL);
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        return data.map((p, idx) => ({
+        return sortPromosNewestFirst(data.map((p, idx) => ({
           id: p.id || 'P_GAS_' + idx,
           nombre: p.nombre || p.title || `Promoción MGM #${idx + 1}`,
           descripcion: p.copy || p.descripcion || 'Conoce nuestras mejores ofertas en equipos de seguridad.',
           imagen: p.img || p.imagen || p.imagen_url || '',
           video: p.video || '',
           tipo: p.tipo || 'especial',
-          fecha_inicio: p.fecha_inicio || '',
-          fecha_fin: p.fecha_fin || '',
+          fecha_inicio: p.fecha_inicio || p.fechaInicio || '',
+          fecha_fin: p.fecha_fin || p.fechaFin || '',
+          fecha_publicacion: p.fecha_publicacion || p.fechaPublicacion || p.fecha_creacion
+            || p.created_at || p.createdAt || p.fecha || '',
           enlace: p.enlace || p.link || p.url || '',
           activa: 'SÍ',
           likes: parseInt(p.likes || (12 + idx * 5))
-        }));
+        })));
       }
     } catch (err) {
       console.warn('Error al conectar con PROMOS_GAS_URL:', err);
     }
     const resApi = await api('get_promotions');
-    return (resApi.success && resApi.promos && resApi.promos.length > 0)
+    return sortPromosNewestFirst((resApi.success && resApi.promos && resApi.promos.length > 0)
       ? resApi.promos.filter(isPromoActive)
-      : DEMO_PROMOS.filter(isPromoActive);
+      : DEMO_PROMOS.filter(isPromoActive));
   }
 
   // ══════════════════════════════════════════════════════════════════════════════
@@ -2408,7 +2449,7 @@
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
-          state.promos = Array.isArray(parsed) ? parsed.filter(isPromoActive) : [];
+          state.promos = sortPromosNewestFirst(Array.isArray(parsed) ? parsed.filter(isPromoActive) : []);
           await registerHomeImages(state.promos);
           render();
         } catch (error) {
@@ -2418,7 +2459,7 @@
 
       fetchPromosFromGAS().then(async fresh => {
         if (Array.isArray(fresh)) {
-          state.promos = fresh.filter(isPromoActive);
+          state.promos = sortPromosNewestFirst(fresh.filter(isPromoActive));
           localStorage.setItem('MGM_CACHE_PROMOS', JSON.stringify(state.promos));
           await registerHomeImages(state.promos);
           render();
@@ -2435,7 +2476,7 @@
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
-          state.promos = Array.isArray(parsed) ? parsed.filter(isPromoActive) : [];
+          state.promos = sortPromosNewestFirst(Array.isArray(parsed) ? parsed.filter(isPromoActive) : []);
           await registerHomeImages(state.promos);
           renderPromosGallery();
         } catch (error) {
@@ -2445,7 +2486,7 @@
 
       const fresh = await fetchPromosFromGAS();
       if (Array.isArray(fresh)) {
-        state.promos = fresh.filter(isPromoActive);
+        state.promos = sortPromosNewestFirst(fresh.filter(isPromoActive));
         localStorage.setItem('MGM_CACHE_PROMOS', JSON.stringify(state.promos));
         await registerHomeImages(state.promos);
         renderPromosGallery();
