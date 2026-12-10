@@ -4250,7 +4250,7 @@
           <i class="fa-solid fa-gear" style="color: var(--text-muted); margin-right: 6px;"></i> Configuración
         </h4>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-order="10">
           <h5 class="settings-subtitle">Pantalla y Widgets</h5>
           <div class="setting-row">
             <div class="setting-info">
@@ -4289,7 +4289,7 @@
           </div>
         </div>
 
-        <div class="settings-section">
+        <div class="settings-section" data-settings-order="50">
           <h5 class="settings-subtitle">Novedades</h5>
           <div class="setting-row">
             <div class="setting-info">
@@ -4304,7 +4304,7 @@
           </div>
         </div>
 
-        <div class="settings-section" data-settings-auth="true">
+        <div class="settings-section" data-settings-auth="true" data-settings-order="30">
           <h5 class="settings-subtitle">Notificaciones Push</h5>
 
           <div class="setting-row">
@@ -4385,7 +4385,7 @@
           </div>
         </div>
 
-        <div class="settings-section" data-settings-auth="true" id="settings-mgm-labs">
+        <div class="settings-section" data-settings-auth="true" data-settings-order="80" id="settings-mgm-labs">
           <h5 class="settings-subtitle"><i class="fa-solid fa-flask"></i> MGM Labs</h5>
           <p class="setting-desc" style="margin:0 0 12px;">
             Prueba integraciones opcionales. Telegram enviará tus avisos en un chat privado con el bot.
@@ -4512,7 +4512,7 @@
           </div>
         </div>
 
-        <div class="settings-section appearance-settings-section">
+        <div class="settings-section appearance-settings-section" data-settings-order="20">
           <h5 class="settings-subtitle"><i class="fa-solid fa-palette"></i> Apariencia</h5>
           <div class="appearance-mode-row">
             <div class="appearance-mode-info">
@@ -4551,7 +4551,7 @@
           <p class="setting-desc appearance-note">El azul MGM se mantiene como color principal.</p>
         </div>
 
-        <div class="settings-section" data-settings-auth="true">
+        <div class="settings-section" data-settings-auth="true" data-settings-order="90">
           <h5 class="settings-subtitle">Mi Cuenta</h5>
           <div class="setting-input-group">
             <label>Correo Electrónico</label>
@@ -4569,7 +4569,7 @@
           </div>
         </div>
 
-        <div class="settings-section" data-settings-auth="true">
+        <div class="settings-section" data-settings-auth="true" data-settings-order="70">
           <h5 class="settings-subtitle">Privacidad y Sesión</h5>
           <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
             <button class="btn-submit" onclick="openAppModal('modal-confirm-logout')"
@@ -4583,7 +4583,7 @@
           </div>
         </div>
 
-        <div class="settings-section" id="settings-distribution">
+        <div class="settings-section" data-settings-order="60" id="settings-distribution">
           <h5 class="settings-subtitle"><i class="fa-solid fa-download"></i> Distribución</h5>
           <p class="setting-desc" style="margin:0 0 12px;">
             Instala MGM Hub o consulta las opciones disponibles para tus dispositivos.
@@ -4591,6 +4591,80 @@
           <button class="distribution-open-button" type="button" onclick="openDistributionModal()">
             <i class="fa-solid fa-download" aria-hidden="true"></i> Instalar aplicación
           </button>
+        </div>
+
+        <div class="settings-section" data-settings-order="40" id="settings-help">
+          <h5 class="settings-subtitle"><i class="fa-solid fa-circle-question"></i> Ayuda y soporte</h5>
+          <div class="help-content">
+            <div class="help-faq-list" aria-label="Preguntas frecuentes">
+              <details class="help-faq-item">
+                <summary>¿Cómo consulto mis MGM Puntos?</summary>
+                <p>Abre MGM Puntos e ingresa la cédula o el correo registrado. Allí puedes revisar el saldo disponible y las opciones de canje.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Dónde veo los premios y sus requisitos?</summary>
+                <p>Entra en Premios para ver el catálogo, el costo en puntos y la vigencia de cada artículo.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Cómo consulto el estado de una reparación (RMA)?</summary>
+                <p>Abre Mi RMA e ingresa el número de RMA y el correo asociado. Si iniciaste sesión, también podrás ver los casos vinculados a tu cuenta.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Cómo rastreo un pedido?</summary>
+                <p>Entra en Rastreo e ingresa el código de seguimiento que recibiste para el envío.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Dónde están las calculadoras técnicas?</summary>
+                <p>Abre Toolbox para acceder a las herramientas disponibles. Algunas calculadoras requieren iniciar sesión.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Cómo cambio el tema o instalo MGM Hub?</summary>
+                <p>Abre Configuración y elige Apariencia para cambiar el tema. En Distribución encontrarás las opciones de instalación disponibles para tu dispositivo.</p>
+              </details>
+              <details class="help-faq-item">
+                <summary>¿Cómo activo o reviso las notificaciones?</summary>
+                <p>En Configuración, abre Notificaciones Push. Revisa el interruptor de este dispositivo y permite las notificaciones en los ajustes del navegador o del sistema.</p>
+              </details>
+            </div>
+
+            <div class="help-contact-panel">
+              <h6><i class="fa-solid fa-envelope"></i> ¿Aún necesitas ayuda?</h6>
+              <p>Completa el formulario y se abrirá tu aplicación de correo con el mensaje preparado. Revísalo y pulsa Enviar.</p>
+              <form id="form-help-contact" class="help-contact-form">
+                <div class="help-contact-field">
+                  <label for="help-contact-topic">Tema</label>
+                  <select id="help-contact-topic" name="topic" required>
+                    <option value="" selected disabled>Selecciona un tema</option>
+                    <option>Acceso o cuenta</option>
+                    <option>MGM Puntos o premios</option>
+                    <option>RMA o rastreo</option>
+                    <option>Notificaciones</option>
+                    <option>Toolbox o calculadoras</option>
+                    <option>Otro</option>
+                  </select>
+                </div>
+                <div class="help-contact-field">
+                  <label for="help-contact-name">Nombre (opcional)</label>
+                  <input id="help-contact-name" name="name" type="text" maxlength="80" autocomplete="name">
+                </div>
+                <div class="help-contact-field">
+                  <label for="help-contact-email">Correo para responderte (opcional)</label>
+                  <input id="help-contact-email" name="email" type="email" maxlength="120" autocomplete="email">
+                </div>
+                <div class="help-contact-field">
+                  <label for="help-contact-message">¿En qué podemos ayudarte?</label>
+                  <textarea id="help-contact-message" name="message" rows="4" minlength="10" maxlength="2000"
+                    placeholder="Describe qué intentabas hacer y qué ocurrió." required></textarea>
+                </div>
+                <p class="help-contact-privacy">No incluyas contraseñas, números de cédula ni información financiera.</p>
+                <button type="submit" class="btn-submit help-contact-submit">
+                  <i class="fa-solid fa-paper-plane"></i> Preparar correo
+                </button>
+                <p id="help-email-status" class="help-contact-status" role="status" aria-live="polite"></p>
+              </form>
+              <p class="help-contact-direct">También puedes escribir a <a href="mailto:web@mgmlinet.net">web@mgmlinet.net</a>.</p>
+            </div>
+          </div>
         </div>
 
         <!-- CONTENEDOR ENCAPSULADO DEL FOOTER -->

@@ -4290,10 +4290,13 @@
         event.preventDefault();
         event.stopPropagation();
         const tab = url.searchParams.get('tab');
+        const sub = url.searchParams.get('sub') || url.searchParams.get('id');
 
         if (typeof closeCopySheet === 'function') closeCopySheet();
         if (typeof closePromoDetail === 'function') closePromoDetail();
-        if (typeof switchMainTab === 'function') switchMainTab(tab);
+        const section = sub ? `${tab}:${sub}` : tab;
+        if (typeof window.navigateTo === 'function') window.navigateTo(section);
+        else if (typeof switchMainTab === 'function') switchMainTab(tab);
         return;
       }
     } catch (e) { }
@@ -5461,10 +5464,19 @@
   };
 
   function initializeSettingsAccordions() {
-    const labsSection = document.getElementById('settings-mgm-labs');
     const settingsFooter = document.getElementById('mgm-footer-container');
-    if (labsSection && settingsFooter && labsSection.parentElement === settingsFooter.parentElement) {
-      settingsFooter.parentElement.insertBefore(labsSection, settingsFooter);
+    const sections = Array.from(document.querySelectorAll('#modal-settings .settings-section'));
+    sections.sort((a, b) => {
+      const orderA = parseInt(a.dataset.settingsOrder || '999', 10);
+      const orderB = parseInt(b.dataset.settingsOrder || '999', 10);
+      return orderA - orderB;
+    });
+    if (settingsFooter) {
+      sections.forEach(section => {
+        if (section.parentElement === settingsFooter.parentElement) {
+          settingsFooter.parentElement.insertBefore(section, settingsFooter);
+        }
+      });
     }
 
     const sectionDetails = {
@@ -5500,8 +5512,11 @@
         icon: 'fa-download',
         summary: 'Instala MGM Hub o consulta las plataformas disponibles',
       },
+      'Ayuda y soporte': {
+        icon: 'fa-circle-question',
+        summary: 'Consulta respuestas frecuentes o contacta al equipo MGM',
+      },
     };
-    const sections = document.querySelectorAll('#modal-settings .settings-section');
     sections.forEach((section, index) => {
       if (section.dataset.settingsAccordionReady === 'true') return;
 
@@ -5635,6 +5650,8 @@
     if (isAuthenticated) {
       document.getElementById('set-email').value = state.authUser.correo || '';
       document.getElementById('set-phone').value = state.authUser.telefono || '';
+      const helpEmail = document.getElementById('help-contact-email');
+      if (helpEmail) helpEmail.value = state.authUser.correo || '';
 
       const pref = state.authUser.preferencias || { global: true, puntos: true, rma: true, promos: true, agenda: true, encuestas: true };
       document.getElementById('set-notif-global').checked = !!pref.global;
@@ -5657,6 +5674,38 @@
       scrollTelegramVerificationIntoView();
     }
   };
+
+  const helpContactForm = document.getElementById('form-help-contact');
+  if (helpContactForm) {
+    helpContactForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!helpContactForm.reportValidity()) return;
+
+      const topic = document.getElementById('help-contact-topic').value.trim();
+      const name = document.getElementById('help-contact-name').value.trim();
+      const email = document.getElementById('help-contact-email').value.trim();
+      const message = document.getElementById('help-contact-message').value.trim();
+      const section = state.activeTab || 'No especificada';
+      const subject = 'MGM Hub - ' + topic;
+      const body = [
+        'Hola, necesito ayuda con MGM Hub.',
+        '',
+        'Tema: ' + topic,
+        'Nombre: ' + (name || 'No indicado'),
+        'Correo para responder: ' + (email || 'No indicado'),
+        'Sección de la app: ' + section,
+        '',
+        'Consulta:',
+        message,
+        '',
+        'No incluir contraseñas ni datos sensibles.'
+      ].join('\n');
+      const status = document.getElementById('help-email-status');
+      status.textContent = 'Se abrirá tu aplicación de correo con el mensaje preparado. Revísalo y pulsa Enviar.';
+      window.location.href = 'mailto:web@mgmlinet.net?subject='
+        + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    });
+  }
 
   const TELEGRAM_CODE_TTL_MS = 10 * 60 * 1000;
 

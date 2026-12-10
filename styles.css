@@ -3114,6 +3114,137 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 :root[data-theme="dark"] #mgm-poe-wrapper .poe-standard-ok { color: #6ee7a4; }
 :root[data-theme="dark"] #mgm-poe-wrapper .poe-standard-exceeded { color: #ffaaa3; }
 
+#modal-settings #settings-help .help-content {
+  display: grid;
+  gap: 16px;
+}
+
+#modal-settings #settings-help .help-faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+#modal-settings #settings-help .help-faq-item {
+  padding: 11px 13px;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  background: var(--bg-card-alt);
+}
+
+#modal-settings #settings-help .help-faq-item summary {
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+#modal-settings #settings-help .help-faq-item summary::marker {
+  color: var(--primary-blue);
+}
+
+#modal-settings #settings-help .help-faq-item p {
+  margin: 9px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+#modal-settings #settings-help .help-contact-panel {
+  padding: 15px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-card-alt);
+}
+
+#modal-settings #settings-help .help-contact-panel h6 {
+  margin: 0 0 6px;
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#modal-settings #settings-help .help-contact-panel > p,
+#modal-settings #settings-help .help-contact-privacy,
+#modal-settings #settings-help .help-contact-status {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#modal-settings #settings-help .help-contact-panel > p {
+  margin: 0 0 12px;
+}
+
+#modal-settings #settings-help .help-contact-form {
+  display: grid;
+  gap: 11px;
+}
+
+#modal-settings #settings-help .help-contact-field {
+  display: grid;
+  gap: 5px;
+}
+
+#modal-settings #settings-help .help-contact-field label {
+  color: var(--text-dark);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#modal-settings #settings-help .help-contact-field input,
+#modal-settings #settings-help .help-contact-field select,
+#modal-settings #settings-help .help-contact-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: 13px;
+}
+
+#modal-settings #settings-help .help-contact-field textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+#modal-settings #settings-help .help-contact-field input:focus,
+#modal-settings #settings-help .help-contact-field select:focus,
+#modal-settings #settings-help .help-contact-field textarea:focus {
+  outline: 2px solid rgba(26, 115, 232, .3);
+  border-color: var(--primary-blue);
+}
+
+#modal-settings #settings-help .help-contact-privacy {
+  margin: -3px 0 0;
+}
+
+#modal-settings #settings-help .help-contact-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#modal-settings #settings-help .help-contact-status {
+  min-height: 0;
+  margin: 0;
+}
+
+#modal-settings #settings-help .help-contact-direct {
+  margin: 12px 0 0;
+}
+
+#modal-settings #settings-help .help-contact-direct a {
+  color: var(--primary-blue);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .mgm-card {
   background: white;
   border-radius: 12px;
