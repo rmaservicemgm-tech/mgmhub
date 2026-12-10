@@ -959,7 +959,8 @@
       'home', 'inicio', 'puntos', 'maestria', 'agenda', 'misiones', 'premios', 'promos', 'rma', 'splash', 'asesoria', 'soporte',
       'toolbox', 'toolbox-calculadora-almacenamiento', 'toolbox-conversor-tecnico',
       'toolbox-calculadora-ups', 'toolbox-calculadora-voltaje', 'toolbox-calculadora-inalambrica',
-      'toolbox-calculadora-netport', 'radio'
+      'toolbox-calculadora-netport', 'toolbox-calculadora-dori',
+      'toolbox-calculadora-poe', 'radio'
     ];
     const prefix = s.split(':')[0].trim();
     if (internalTabs.includes(prefix)) return false;
@@ -4876,6 +4877,7 @@
       'toolbox-calculadora-almacenamiento', 'toolbox-conversor-tecnico',
       'toolbox-calculadora-ups', 'toolbox-calculadora-voltaje',
       'toolbox-calculadora-inalambrica', 'toolbox-calculadora-netport',
+      'toolbox-calculadora-dori', 'toolbox-calculadora-poe',
       'radio', 'party', 'fiesta', 'magie'
     ]);
 
@@ -9878,7 +9880,9 @@ window.closeReferralQRModal = function () {
     if (_origSwitchNewCalc) _origSwitchNewCalc(tabName);
     if (tabName === 'toolbox-calculadora-voltaje'
       || tabName === 'toolbox-calculadora-inalambrica'
-      || tabName === 'toolbox-calculadora-netport') {
+      || tabName === 'toolbox-calculadora-netport'
+      || tabName === 'toolbox-calculadora-dori'
+      || tabName === 'toolbox-calculadora-poe') {
       const _authData = localStorage.getItem('mgm_auth_user');
       if (!_authData) {
         const viewEl = document.getElementById('view-toolbox');
