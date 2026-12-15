@@ -2831,6 +2831,29 @@
     window.open(waUrl.toString(), '_blank');
   };
 
+  window.actionRedimirPuntos = function () {
+    const cliente = state.authUser;
+    if (!cliente) {
+      showToast('Inicia sesión en MGM Puntos para solicitar la redención de tu saldo.', 'fa-solid fa-circle-info');
+      switchMainTab('puntos');
+      return;
+    }
+
+    const puntos = Math.max(0, Math.floor(Number(cliente.puntos) || 0));
+    const valorUSD = (puntos * CFG.VAL_PUNTO).toFixed(2);
+    const msg = `*MGM HUB | SOLICITUD DE REDENCIÓN DE PUNTOS* 🎁\n\n` +
+      `¡Hola equipo MGM! Deseo solicitar información para redimir mis puntos:\n\n` +
+      `• *Cliente:* ${cliente.nombre || 'Cliente MGM'}\n` +
+      `• *Cédula:* ${cliente.cedula || 'Por verificar'}\n` +
+      `• *Saldo disponible:* ${puntos.toLocaleString('es-PA')} puntos ($${valorUSD} USD)\n\n` +
+      `Por favor, indíquenme las opciones y el proceso para redimir mi saldo. ¡Gracias!`;
+
+    const waUrl = new URL('https://rmaservicemgm-tech.github.io/mgmhub/wa.html');
+    waUrl.searchParams.set('promo', 'Redención de MGM Puntos');
+    waUrl.searchParams.set('text', msg);
+    window.open(waUrl.toString(), '_blank');
+  };
+
   window.sharePremio = function () {
     const r = state.activeRewardData;
     if (!r) return;

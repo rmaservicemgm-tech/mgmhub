@@ -1242,9 +1242,16 @@
           <div class="section-header" style="padding: 10px 0;">
             <h3 class="section-title"><i class="fa-solid fa-receipt" style="color: var(--primary-blue);"></i> Últimos
               Movimientos</h3>
-            <button class="btn-header-action" onclick="logoutClient()"
-              style="width: auto; height: auto; padding: 4px 10px; border-radius: 6px; font-size: 11px; background: var(--bg-page); color: var(--text-dark); border-color: var(--border-light);">
-              <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
+            <button type="button" class="btn-header-action" onclick="actionRedimirPuntos()"
+              aria-label="Redimir puntos por WhatsApp"
+              style="width: auto; height: auto; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; background: linear-gradient(135deg, #fff7ed, #ecfdf5); color: #075985; border-color: #f6c66b; display: inline-flex; align-items: center; gap: 7px;">
+              <span aria-hidden="true"
+                style="position: relative; display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; border: 1.5px solid #f59e0b; border-radius: 50%; background: #fff; color: #0e7490;">
+                <i class="fa-solid fa-hand-holding-dollar" style="font-size: 13px;"></i>
+                <i class="fa-solid fa-star"
+                  style="position: absolute; top: -4px; right: -4px; color: #f59e0b; font-size: 8px; -webkit-text-stroke: 1px #fff;"></i>
+              </span>
+              Redimir puntos
             </button>
           </div>
 
