@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round&display=swap">
-  <link rel="stylesheet" href="styles.css?v=beta-10">
+  <link rel="stylesheet" href="styles.css?v=beta-13">
   <link rel="stylesheet" href="responsive.css?v=2">
   <script src="theme-manager.js?v=1" defer></script>
   <!-- jsPDF para exportacion de cotizaciones desde la Calculadora de Almacenamiento -->
@@ -5883,7 +5883,197 @@
             </div>
           </div>
 
+          <!-- Aplicaciones y soporte para clientes -->
+          <div class="quick-card" onclick="switchMainTab('toolbox-enlaces')">
+            <div class="card-icon-pill pill-toolbox"><i class="fas fa-mobile-screen-button"></i></div>
+            <div>
+              <div class="card-title">Apps y Soporte Técnico</div>
+              <div class="card-desc">Descargas oficiales de cámaras, acceso remoto y diagnóstico.</div>
+            </div>
+          </div>
+
         </div>
+      </div>
+    </main>
+
+    <main id="view-toolbox-enlaces" class="view-container">
+      <div class="mgm-calculadoras toolbox-resources">
+        <div class="toolbox-resources-header">
+          <button type="button" class="toolbox-resources-back" onclick="switchMainTab('toolbox')">
+            <i class="fas fa-arrow-left"></i> Toolbox
+          </button>
+          <div class="mgm-title">
+            <h2>Apps y Soporte Técnico</h2>
+            <p>Enlaces oficiales para que tus clientes instalen sus aplicaciones y reciban asistencia.</p>
+          </div>
+        </div>
+
+        <section class="toolbox-resource-section" aria-labelledby="toolbox-camera-apps-title">
+          <h3 id="toolbox-camera-apps-title"><i class="fas fa-video"></i> Cámaras y videovigilancia</h3>
+          <p class="toolbox-resource-intro">Abre la descarga o usa «Compartir» junto a una opción para enviarle al cliente solo el enlace que necesita.</p>
+          <div class="toolbox-resources-grid">
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Dahua — DMSS / SmartPSS Lite</h4>
+                <p>Aplicación móvil y software para computadoras Dahua.</p>
+              </div>
+              <div class="toolbox-resource-actions">
+                <a class="toolbox-resource-link" href="https://play.google.com/store/apps/details?id=com.mm.android.DMSS" target="_blank" rel="noopener noreferrer">DMSS Android <i class="fas fa-arrow-up-right-from-square"></i></a>
+                <a class="toolbox-resource-link" href="https://www.dahuasecurity.com/support/downloadCenter" target="_blank" rel="noopener noreferrer">Dahua oficial <i class="fas fa-arrow-up-right-from-square"></i></a>
+              </div>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Hikvision — Hik-Connect / iVMS-4200</h4>
+                <p>Acceso móvil y software de administración para PC.</p>
+              </div>
+              <div class="toolbox-resource-actions">
+                <a class="toolbox-resource-link" href="https://www.hikvision.com/en/products/software/hik-connect/" target="_blank" rel="noopener noreferrer">Hik-Connect <i class="fas fa-arrow-up-right-from-square"></i></a>
+                <a class="toolbox-resource-link" href="https://www.hikvision.com/en/support/download/software/" target="_blank" rel="noopener noreferrer">iVMS-4200 para PC <i class="fas fa-arrow-up-right-from-square"></i></a>
+              </div>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Imou — Imou Life / Imou Client</h4>
+                <p>Aplicación para teléfonos y cliente de escritorio.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.imou.com/en/support/download" target="_blank" rel="noopener noreferrer">
+                Descargas oficiales <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>EZVIZ</h4>
+                <p>Aplicación oficial para cámaras y dispositivos EZVIZ.</p>
+              </div>
+              <div class="toolbox-resource-actions">
+                <a class="toolbox-resource-link" href="https://play.google.com/store/apps/details?id=com.ezviz" target="_blank" rel="noopener noreferrer">Android <i class="fas fa-arrow-up-right-from-square"></i></a>
+                <a class="toolbox-resource-link" href="https://apps.apple.com/us/app/ezviz/id886947564" target="_blank" rel="noopener noreferrer">iPhone <i class="fas fa-arrow-up-right-from-square"></i></a>
+              </div>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Reolink — App / Client</h4>
+                <p>Aplicaciones móviles y software de escritorio Reolink.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://reolink.com/software-and-manual/" target="_blank" rel="noopener noreferrer">
+                App y cliente oficial <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>TP-Link — Tapo</h4>
+                <p>Aplicación móvil para cámaras y dispositivos Tapo.</p>
+              </div>
+              <div class="toolbox-resource-actions">
+                <a class="toolbox-resource-link" href="https://play.google.com/store/apps/details?id=com.tplink.iot" target="_blank" rel="noopener noreferrer">Android <i class="fas fa-arrow-up-right-from-square"></i></a>
+                <a class="toolbox-resource-link" href="https://www.tp-link.com/us/support/download/" target="_blank" rel="noopener noreferrer">Soporte oficial <i class="fas fa-arrow-up-right-from-square"></i></a>
+              </div>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Uniview — UNV-Link / EZStation</h4>
+                <p>Aplicaciones y herramientas oficiales para equipos Uniview.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.uniview.com/Support/Download/" target="_blank" rel="noopener noreferrer">
+                Descargas oficiales <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-video"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Ubiquiti — UniFi Protect</h4>
+                <p>Aplicación móvil y software oficial del ecosistema UniFi.</p>
+              </div>
+              <div class="toolbox-resource-actions">
+                <a class="toolbox-resource-link" href="https://play.google.com/store/apps/details?id=com.ubnt.unifi.protect" target="_blank" rel="noopener noreferrer">Android <i class="fas fa-arrow-up-right-from-square"></i></a>
+                <a class="toolbox-resource-link" href="https://ui.com/download" target="_blank" rel="noopener noreferrer">UniFi oficial <i class="fas fa-arrow-up-right-from-square"></i></a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="toolbox-resource-section" aria-labelledby="toolbox-remote-title">
+          <h3 id="toolbox-remote-title"><i class="fas fa-headset"></i> Asistencia remota</h3>
+          <p class="toolbox-resource-intro">Comparte la herramienta que usarán durante la sesión de soporte. UltraViewer es para Windows.</p>
+          <div class="toolbox-resources-grid">
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-desktop"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>TeamViewer QuickSupport</h4>
+                <p>Asistencia puntual desde computadora o dispositivo móvil.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.teamviewer.com/en/download/" target="_blank" rel="noopener noreferrer">
+                Descarga oficial <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-desktop"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>AnyDesk</h4>
+                <p>Herramienta de acceso y asistencia remota multiplataforma.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.anydesk.com/en/downloads" target="_blank" rel="noopener noreferrer">
+                Descarga oficial <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-desktop"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>UltraViewer</h4>
+                <p>Asistencia remota sencilla para equipos Windows.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.ultraviewer.net/en/download.html" target="_blank" rel="noopener noreferrer">
+                Descarga oficial <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-life-ring"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Microsoft Quick Assist</h4>
+                <p>Asistencia rápida integrada con Windows y disponible en Microsoft Store.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://apps.microsoft.com/search?query=Quick%20Assist" target="_blank" rel="noopener noreferrer">
+                Microsoft Store <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+          </div>
+        </section>
+
+        <section class="toolbox-resource-section" aria-labelledby="toolbox-diagnostic-title">
+          <h3 id="toolbox-diagnostic-title"><i class="fas fa-gauge-high"></i> Diagnóstico de conexión</h3>
+          <div class="toolbox-resources-grid">
+            <article class="toolbox-resource-card">
+              <div class="toolbox-resource-icon"><i class="fas fa-wifi"></i></div>
+              <div class="toolbox-resource-copy">
+                <h4>Speedtest by Ookla</h4>
+                <p>Mide la velocidad de internet desde el navegador, móvil o computadora.</p>
+              </div>
+              <a class="toolbox-resource-link" href="https://www.speedtest.net/apps" target="_blank" rel="noopener noreferrer">
+                Web y aplicaciones <i class="fas fa-arrow-up-right-from-square"></i>
+              </a>
+            </article>
+          </div>
+        </section>
+
+        <p class="toolbox-resource-notice"><i class="fas fa-shield-halved"></i> Instala siempre desde el fabricante o la tienda oficial y confirma que la aplicación sea compatible con tu equipo. En soporte remoto, comparte el código solo con el técnico y autoriza la conexión únicamente durante la sesión.</p>
       </div>
     </main>
 
@@ -7337,7 +7527,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=responsive-10"></script>
+  <script src="app.js?v=responsive-13"></script>
   <script src="netport-calculator.js?v=1"></script>
   <script src="mgm-dori-calculator.js?v=1"></script>
   <script src="mgm-poe-calculator.js?v=1"></script>

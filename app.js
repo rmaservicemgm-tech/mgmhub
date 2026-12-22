@@ -960,7 +960,7 @@
       'toolbox', 'toolbox-calculadora-almacenamiento', 'toolbox-conversor-tecnico',
       'toolbox-calculadora-ups', 'toolbox-calculadora-voltaje', 'toolbox-calculadora-inalambrica',
       'toolbox-calculadora-netport', 'toolbox-calculadora-dori',
-      'toolbox-calculadora-poe', 'radio'
+      'toolbox-calculadora-poe', 'toolbox-enlaces', 'radio'
     ];
     const prefix = s.split(':')[0].trim();
     if (internalTabs.includes(prefix)) return false;
@@ -1009,6 +1009,71 @@
   // Formato: 'tab' o 'tab:sub_o_id' — Ej: 'puntos:registro', 'agenda:EV001'
   // O Enlace Externo — Ej: 'https://mgmpty.odoo.com', 'mgmpty.odoo.com', 'wa.me/...'
   // ══════════════════════════════════════════════════════════════════════════════
+  window.shareToolboxLink = async function (resourceName, resourceUrl) {
+    let destination;
+    try {
+      destination = new URL(resourceUrl);
+      if (destination.protocol !== 'https:') throw new TypeError('Solo se permiten enlaces oficiales HTTPS.');
+    } catch (error) {
+      console.error('[MGM] No se pudo compartir un enlace de Toolbox inválido:', error);
+      if (typeof showToast === 'function') showToast('El enlace de esta aplicación no es válido.', 'fa-solid fa-triangle-exclamation');
+      return;
+    }
+
+    const shareData = {
+      title: `${resourceName} | MGM Hub`,
+      text: `Enlace oficial para instalar o descargar ${resourceName}.`,
+      url: destination.href
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.warn('[MGM] No se pudo abrir el menú para compartir Toolbox:', error);
+      }
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(destination.href);
+        if (typeof showToast === 'function') showToast(`Enlace de ${resourceName} copiado.`, 'fa-solid fa-clipboard-check');
+        return;
+      } catch (error) {
+        console.error('[MGM] No se pudo copiar el enlace de Toolbox:', error);
+      }
+    }
+
+    if (typeof showToast === 'function') showToast('No se pudo compartir ni copiar el enlace.', 'fa-solid fa-triangle-exclamation');
+  };
+
+  function initToolboxResourceShareButtons() {
+    document.querySelectorAll('#view-toolbox-enlaces .toolbox-resource-link').forEach(link => {
+      const resourceName = link.textContent.trim();
+      const row = document.createElement('span');
+      row.className = 'toolbox-resource-link-row';
+      link.parentNode.insertBefore(row, link);
+      row.appendChild(link);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toolbox-resource-share-link';
+      button.setAttribute('aria-label', `Compartir ${resourceName} con el cliente`);
+      button.title = `Compartir enlace de ${resourceName}`;
+      button.innerHTML = '<i class="fas fa-share-nodes" aria-hidden="true"></i><span>Compartir</span>';
+      button.addEventListener('click', () => window.shareToolboxLink(resourceName, link.href));
+      row.appendChild(button);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initToolboxResourceShareButtons, { once: true });
+  } else {
+    initToolboxResourceShareButtons();
+  }
+
   window.navigateTo = function (seccion) {
     if (!seccion) return;
     const trimmed = String(seccion).trim();
@@ -4903,7 +4968,7 @@
       'toolbox-calculadora-almacenamiento', 'toolbox-conversor-tecnico',
       'toolbox-calculadora-ups', 'toolbox-calculadora-voltaje',
       'toolbox-calculadora-inalambrica', 'toolbox-calculadora-netport',
-      'toolbox-calculadora-dori', 'toolbox-calculadora-poe',
+      'toolbox-calculadora-dori', 'toolbox-calculadora-poe', 'toolbox-enlaces',
       'radio', 'party', 'fiesta', 'magie'
     ]);
 
