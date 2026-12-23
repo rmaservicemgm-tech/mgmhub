@@ -5866,7 +5866,7 @@
     status.style.color = isError ? '#dc2626' : '';
   }
 
-  function setTelegramControlVisibility(connected, pending) {
+  function setTelegramControlVisibility(connected, pending, recovering) {
     const preferences = document.getElementById('telegram-preferences');
     const verificationGroup = document.getElementById('telegram-verification-group');
     const disconnectRow = document.getElementById('telegram-disconnect-row');
@@ -5875,6 +5875,7 @@
     const sendCodeButton = document.getElementById('telegram-send-code');
     const verifyCodeButton = document.getElementById('telegram-verify-code');
     const codeInput = document.getElementById('telegram-link-code');
+    const codeHelp = document.getElementById('telegram-code-help');
     const codePending = !connected && !pending && !!getTelegramCodeExpiry();
 
     if (preferences) preferences.disabled = !connected;
@@ -5883,8 +5884,14 @@
     if (openBotRow) openBotRow.style.display = pending ? 'flex' : 'none';
     if (refreshRow) refreshRow.style.display = pending ? 'flex' : 'none';
     if (sendCodeButton) sendCodeButton.hidden = connected || pending || codePending;
+    if (sendCodeButton) sendCodeButton.textContent = recovering ? 'Recuperar acceso' : 'Enviar código';
     if (verifyCodeButton) verifyCodeButton.hidden = !codePending;
     if (codeInput) codeInput.hidden = !codePending;
+    if (codeHelp && recovering) {
+      codeHelp.textContent = 'Telegram ya está vinculado. Verifica el correo de tu cuenta MGM para recuperar el control desde este dispositivo.';
+    } else if (codeHelp) {
+      codeHelp.textContent = 'El código se envía al correo registrado en tu cuenta MGM y vence en 10 minutos.';
+    }
   }
 
   function applyTelegramSettings(settings) {
@@ -5945,6 +5952,19 @@
         cedula: state.authUser.cedula,
         code: code
       });
+      if (!result.clientKey) throw new Error('El backend no devolvió una clave de conexión válida.');
+      if (result.connected) {
+        localStorage.setItem(
+          'mgm_telegram_client_key_' + state.authUser.cedula,
+          result.clientKey
+        );
+        clearTelegramCodePending();
+        setTelegramControlVisibility(true, false);
+        applyTelegramSettings(result.settings || {});
+        setTelegramStatus(result.message || 'Acceso recuperado. Telegram continúa vinculado a tu cuenta.');
+        return;
+      }
+
       const botUrl = new URL(result.botUrl);
       if (botUrl.protocol !== 'https:' || botUrl.hostname !== 't.me') {
         throw new Error('El backend devolvió un enlace de Telegram inválido.');
@@ -5981,12 +6001,26 @@
     if (!state.authUser || !state.authUser.cedula) return;
     const clientKey = getTelegramClientKey();
     if (!clientKey) {
-      setTelegramControlVisibility(false, false);
-      setTelegramStatus(
-        getTelegramCodeExpiry()
-          ? 'Ingresa el código enviado a tu correo para continuar.'
-          : 'Conecta tu cuenta mediante el código enviado a tu correo.'
-      );
+      try {
+        const result = await requestTelegramBackend('telegram_status', {
+          cedula: state.authUser.cedula
+        });
+        if (result.connected) {
+          setTelegramControlVisibility(false, false, true);
+          setTelegramStatus('Telegram ya está vinculado. Verifica tu correo para recuperar el control de esta conexión.');
+        } else {
+          setTelegramControlVisibility(false, false);
+          setTelegramStatus(
+            getTelegramCodeExpiry()
+              ? 'Ingresa el código enviado a tu correo para continuar.'
+              : 'Conecta tu cuenta mediante el código enviado a tu correo.'
+          );
+        }
+      } catch (error) {
+        console.error('[Telegram] No se pudo consultar la conexión existente:', error);
+        setTelegramControlVisibility(false, false);
+        setTelegramStatus(error.message || 'No se pudo consultar la conexión de Telegram.', true);
+      }
       return;
     }
 
@@ -6003,6 +6037,12 @@
         cedula: state.authUser.cedula,
         clientKey: clientKey
       });
+      if (result.connected && result.requiresRecovery) {
+        localStorage.removeItem('mgm_telegram_client_key_' + state.authUser.cedula);
+        setTelegramControlVisibility(false, false, true);
+        setTelegramStatus('Telegram sigue vinculado, pero esta sesión necesita recuperar el acceso mediante correo.');
+        return;
+      }
       setTelegramControlVisibility(!!result.connected, !!result.pending);
       if (result.connected) {
         applyTelegramSettings(result.settings || {});
@@ -6012,7 +6052,7 @@
       } else {
         localStorage.removeItem('mgm_telegram_client_key_' + state.authUser.cedula);
         setTelegramControlVisibility(false, false);
-        setTelegramStatus('La vinculación venció. Solicita un nuevo código de verificación.');
+        setTelegramStatus('Telegram ya no está vinculado. Solicita un código para conectarlo nuevamente.');
       }
     } catch (error) {
       console.error('[Telegram] No se pudo actualizar el estado de vinculación:', error);
