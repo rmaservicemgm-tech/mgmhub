@@ -139,7 +139,7 @@
     MISIONES_GAS_URL: 'https://script.google.com/macros/s/AKfycbykHpKx4eMyzJHIuMd7Wu5KDwPZmVPjPCIAHy6nRoSwpOqA9IkEcl_m5KW8V--8Wb5NgQ/exec',
 
     // Historiales personales de RMA y rastreo
-    RMA_GAS_URL: 'https://script.google.com/macros/s/AKfycby8EOl7-hZ1Q8rvPCjFB2ItFrRKqwVmDoPJrhX3sM_3-O8xeoWmuZ0RxbEgNUjLN_6dfA/exec',
+    RMA_GAS_URL: 'https://script.google.com/macros/s/AKfycbzSGitaqVZxmpRADTGWXEzPNEyvWaXGcRpnGmd1N2d2eQlfJMAGnH68eb7oKybER0MdwA/exec',
     RASTREO_GAS_URL: 'https://script.google.com/macros/s/AKfycbwDJcl_qsvrlh7VCND2GtfwnZmD34Bko5Ac5NuG_qv3PhHm3ljtSL4DAgeA3Z2MDTwkMQ/exec',
 
     VAL_PUNTO: 0.01,
@@ -2275,11 +2275,14 @@
 
   function parseAnnualSummaryDate(value) {
     if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
     const text = String(value).trim();
-    const dayFirst = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+.*)?$/);
+    const dayFirst = text.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:\s+.*)?$/);
     if (dayFirst) {
-      const date = new Date(Number(dayFirst[3]), Number(dayFirst[2]) - 1, Number(dayFirst[1]));
-      return date.getFullYear() === Number(dayFirst[3])
+      let parsedYear = Number(dayFirst[3]);
+      if (parsedYear < 100) parsedYear += 2000;
+      const date = new Date(parsedYear, Number(dayFirst[2]) - 1, Number(dayFirst[1]));
+      return date.getFullYear() === parsedYear
         && date.getMonth() === Number(dayFirst[2]) - 1
         && date.getDate() === Number(dayFirst[1]) ? date : null;
     }
@@ -2296,12 +2299,28 @@
       return new Date(Number(values.year), Number(values.month) - 1, Number(values.day));
     }
 
-    const calendarDate = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+    const calendarDate = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
     if (calendarDate) {
       const date = new Date(Number(calendarDate[1]), Number(calendarDate[2]) - 1, Number(calendarDate[3]));
       return date.getFullYear() === Number(calendarDate[1])
         && date.getMonth() === Number(calendarDate[2]) - 1
         && date.getDate() === Number(calendarDate[3]) ? date : null;
+    }
+
+    const spanishDate = text.match(/\b(\d{1,2})\s+de\s+([a-záéíóúñ]+)(?:\s+de)?\s+(\d{4})\b/i);
+    if (spanishDate) {
+      const months = {
+        enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
+        julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9,
+        noviembre: 10, diciembre: 11
+      };
+      const monthName = spanishDate[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const month = months[monthName];
+      if (month !== undefined) {
+        const date = new Date(Number(spanishDate[3]), month, Number(spanishDate[1]));
+        return date.getFullYear() === Number(spanishDate[3])
+          && date.getMonth() === month && date.getDate() === Number(spanishDate[1]) ? date : null;
+      }
     }
 
     const normalized = text.replace(' ', 'T');
@@ -2523,7 +2542,7 @@
         body: JSON.stringify({ action: 'get_client', cedula })
       }),
       fetchAnnualSummaryJson(`${CFG.MAESTRIA_GAS_URL}?action=get_maestria&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
-      fetchAnnualSummaryJson(`${CFG.RMA_GAS_URL}?action=get_rma&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
+      fetchAnnualSummaryJson(`${CFG.RMA_GAS_URL}?action=mis_rmas&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
       fetchAnnualSummaryJson(`${CFG.RASTREO_GAS_URL}?action=buscar_cedula&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
       Promise.all(monthRequests),
       fetchAnnualSummaryJson(surveyUrl)
