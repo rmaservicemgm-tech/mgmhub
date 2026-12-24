@@ -670,12 +670,35 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   align-items: center;
   justify-content: space-between;
   color: #dbeafe;
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 2px;
+  min-height: 132px;
 }
-.annual-summary-share-topline span:last-child {
+.annual-summary-share-logo {
+  display: block;
+  width: 170px;
+  height: 132px;
+  object-fit: contain;
+}
+.annual-summary-share-brand {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 9px;
+  text-align: right;
+}
+.annual-summary-share-brand-name,
+.annual-summary-share-brand-hub {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  line-height: 1;
+}
+.annual-summary-share-brand-hub {
   color: #fde68a;
+}
+.annual-summary-share-brand-label {
+  grid-column: 1 / -1;
+  margin-top: 9px;
+  color: #dbeafe;
   font-size: 14px;
   letter-spacing: 1.5px;
 }
@@ -683,7 +706,7 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 28px 0 30px;
+  margin: 18px 0 30px;
   text-align: center;
 }
 .annual-summary-share-avatar {

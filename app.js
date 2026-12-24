@@ -2621,11 +2621,32 @@
 
     const brand = document.createElement('div');
     brand.className = 'annual-summary-share-topline';
+    const logo = new Image();
+    logo.className = 'annual-summary-share-logo';
+    logo.alt = 'MGM';
+    await new Promise(resolve => {
+      logo.onload = resolve;
+      logo.onerror = resolve;
+      logo.src = './logo-mgm-watermark.png';
+    });
+    if (logo.naturalWidth) {
+      brand.appendChild(logo);
+    } else {
+      console.warn('[MGM Resumen Anual] No se pudo cargar el logo MGM para la imagen compartida.');
+    }
+    const brandInfo = document.createElement('div');
+    brandInfo.className = 'annual-summary-share-brand';
     const brandName = document.createElement('span');
-    brandName.textContent = 'MGM HUB';
+    brandName.className = 'annual-summary-share-brand-name';
+    brandName.textContent = 'MGM';
+    const brandHub = document.createElement('strong');
+    brandHub.className = 'annual-summary-share-brand-hub';
+    brandHub.textContent = 'HUB';
     const brandLabel = document.createElement('span');
+    brandLabel.className = 'annual-summary-share-brand-label';
     brandLabel.textContent = 'TU RESUMEN';
-    brand.append(brandName, brandLabel);
+    brandInfo.append(brandName, brandHub, brandLabel);
+    brand.appendChild(brandInfo);
     card.appendChild(brand);
 
     const profile = document.createElement('div');
@@ -2684,11 +2705,17 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `mgm-resumen-${year}.png`;
+    link.download = `mgm-resumen-${year}.jpg`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function isAnnualSummaryMobileOrTablet() {
+    const userAgent = navigator.userAgent || '';
+    const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    return /\b(Android|iPhone|iPad|iPod|Mobile)\b/i.test(userAgent) || isIPadOS;
   }
 
   window.shareAnnualSummary = async function () {
@@ -2714,7 +2741,7 @@
         backgroundColor: null,
         height: 1350,
         width: 1080,
-        scale: 2,
+        scale: 1,
         useCORS: true,
         allowTaint: false,
         logging: false,
@@ -2731,14 +2758,18 @@
       const blob = await new Promise((resolve, reject) => {
         canvas.toBlob(result => result
           ? resolve(result)
-          : reject(new Error('El navegador no pudo crear el archivo PNG.')), 'image/png');
+          : reject(new Error('El navegador no pudo crear el archivo JPG.')), 'image/jpeg', 0.84);
       });
-      const filename = `mgm-resumen-${year}.png`;
+      const filename = `mgm-resumen-${year}.jpg`;
       const file = typeof File === 'function'
-        ? new File([blob], filename, { type: 'image/png' })
+        ? new File([blob], filename, { type: 'image/jpeg' })
         : null;
       let canShareFile = false;
-      if (file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+      const shareOnMobile = isAnnualSummaryMobileOrTablet();
+      if (shareOnMobile && file && typeof navigator.share === 'function') {
+        canShareFile = true;
+      }
+      if (canShareFile && typeof navigator.canShare === 'function') {
         try {
           canShareFile = navigator.canShare({ files: [file] });
         } catch (error) {
