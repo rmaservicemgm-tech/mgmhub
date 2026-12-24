@@ -2270,15 +2270,17 @@
     const homeTitle = document.getElementById('annual-summary-home-title');
     if (pageTitle) pageTitle.textContent = `Mi resumen ${year}`;
     if (homeTitle) {
+      const configuredTitle = String(homeTitle.dataset.configuredTitle || '').trim();
+      const titleText = configuredTitle || `Mi resumen ${year}`;
       const badge = homeTitle.querySelector('[data-home-card-badge]');
       if (!badge) {
-        homeTitle.textContent = `Mi resumen ${year}`;
+        homeTitle.textContent = titleText;
       } else {
         const titleNode = Array.from(homeTitle.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
         if (titleNode) {
-          titleNode.nodeValue = `Mi resumen ${year} `;
+          titleNode.nodeValue = `${titleText} `;
         } else {
-          homeTitle.insertBefore(document.createTextNode(`Mi resumen ${year} `), badge);
+          homeTitle.insertBefore(document.createTextNode(`${titleText} `), badge);
         }
       }
     }
@@ -3000,7 +3002,7 @@
     if (!nav || !Array.isArray(items)) return;
     const navItems = nav.querySelector('.nav-items') || nav;
 
-    const validTabs = new Set(['home', 'puntos', 'premios', 'agenda', 'misiones', 'promos', 'rma', 'maestria', 'magie', 'toolbox', 'rastreo', 'fiesta']);
+    const validTabs = new Set(['home', 'puntos', 'premios', 'agenda', 'misiones', 'promos', 'rma', 'maestria', 'magie', 'toolbox', 'rastreo', 'fiesta', 'resumen-anual']);
     const ordered = items
       .filter(item => validTabs.has(String(item.id || '').toLowerCase()))
       .slice()
@@ -3038,12 +3040,16 @@
       const card = grid.querySelector(`.quick-card[data-card-id="${item.id}"]`);
       if (!card) return;
 
+      const titleEl = card.querySelector('.card-title');
+      if (String(item.id || '').toLowerCase() === 'resumen-anual' && titleEl) {
+        titleEl.dataset.configuredTitle = String(item.titulo || '').trim();
+      }
+
       const activaStr = String(item.activa).trim().toLowerCase();
       const visible = (item.activa === true || activaStr === 'true' || activaStr === 'si' || activaStr === 's\u00ED' || activaStr === 'sí' || activaStr === '1' || activaStr === 'yes');
       card.style.display = visible ? '' : 'none';
 
       if (item.titulo) {
-        const titleEl = card.querySelector('.card-title');
         if (titleEl) {
           const badgeSpan = titleEl.querySelector('[data-home-card-badge]');
           if (badgeSpan) {
@@ -3054,7 +3060,6 @@
         }
       }
 
-      const titleEl = card.querySelector('.card-title');
       if (titleEl) {
         let badgeSpan = titleEl.querySelector('[data-home-card-badge]');
         const badgeText = String(item.badge || '').trim();
@@ -3137,7 +3142,7 @@
       if (cachedCards) {
         const cachedCardItems = JSON.parse(cachedCards);
         if (Array.isArray(cachedCardItems)) {
-          applyHomeCardsOrder(cachedCardItems.filter(item => String(item.id || '') !== 'resumen-anual'));
+          applyHomeCardsOrder(cachedCardItems);
         }
       }
       const cachedNav = localStorage.getItem(CACHE_KEY_HOME_NAV);
