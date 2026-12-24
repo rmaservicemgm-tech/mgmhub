@@ -507,6 +507,11 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 .annual-summary-stat--purchases .annual-summary-stat-icon { color: #2563eb; background: #dbeafe; }
 .annual-summary-stat--earned .annual-summary-stat-icon { color: #a16207; background: #fef3c7; }
 .annual-summary-stat--redeemed .annual-summary-stat-icon { color: #059669; background: #d1fae5; }
+.annual-summary-stat--missions .annual-summary-stat-icon { color: #a16207; background: #fef3c7; }
+.annual-summary-stat--surveys .annual-summary-stat-icon { color: #db2777; background: #fce7f3; }
+.annual-summary-stat--learning .annual-summary-stat-icon { color: #7c3aed; background: #ede9fe; }
+.annual-summary-stat--service .annual-summary-stat-icon { color: #4f46e5; background: #e0e7ff; }
+.annual-summary-stat--shipping .annual-summary-stat-icon { color: #0284c7; background: #e0f2fe; }
 .annual-summary-stat-label {
   margin-top: 15px;
   color: var(--text-muted);

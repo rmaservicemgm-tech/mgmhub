@@ -138,6 +138,10 @@
     // 13. MGM MISIONES (visitas diarias y cierre mensual)
     MISIONES_GAS_URL: 'https://script.google.com/macros/s/AKfycbykHpKx4eMyzJHIuMd7Wu5KDwPZmVPjPCIAHy6nRoSwpOqA9IkEcl_m5KW8V--8Wb5NgQ/exec',
 
+    // Historiales personales de RMA y rastreo
+    RMA_GAS_URL: 'https://script.google.com/macros/s/AKfycby8EOl7-hZ1Q8rvPCjFB2ItFrRKqwVmDoPJrhX3sM_3-O8xeoWmuZ0RxbEgNUjLN_6dfA/exec',
+    RASTREO_GAS_URL: 'https://script.google.com/macros/s/AKfycbwDJcl_qsvrlh7VCND2GtfwnZmD34Bko5Ac5NuG_qv3PhHm3ljtSL4DAgeA3Z2MDTwkMQ/exec',
+
     VAL_PUNTO: 0.01,
     BOTPRESS_BOT_ID: 'e5a3c8a6-9aec-41a3-870d-d1985dc8c7df',
     SPLASH_ENABLED: true,
@@ -2328,10 +2332,11 @@
       const isExpiration = details.includes('VENCIMIENTO')
         || details.includes('EXPIRA') || invoice.startsWith('RST-');
 
-      if (points > 0 && !isAdjustment) {
-        pointsEarned += points;
-        if (subtotal > 0) purchases.push(subtotal);
-      } else if (points < 0 && !isAdjustment && !isCreditNote && !isExpiration) {
+      if (points > 0) pointsEarned += points;
+      if (subtotal > 0 && !isAdjustment && !isCreditNote) {
+        purchases.push(subtotal);
+      }
+      if (points < 0 && !isAdjustment && !isCreditNote && !isExpiration) {
         pointsRedeemed += Math.abs(points);
       }
     });
@@ -2341,11 +2346,94 @@
       purchaseTotal: purchases.reduce((total, subtotal) => total + subtotal, 0),
       pointsEarned,
       pointsRedeemed,
-      hasPointActivity: yearTransactions.length > 0
+      hasPointActivity: yearTransactions.some(transaction =>
+        (Number(transaction.puntos) || 0) !== 0 || (Number(transaction.subtotal) || 0) > 0)
     };
   }
 
-  function renderAnnualSummary(client, statusMessage) {
+  function fetchAnnualSummaryJson(url, options) {
+    const requestOptions = Object.assign({ cache: 'no-store' }, options || {});
+    return fetch(url, requestOptions).then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    }).then(data => {
+      if (!data || data.success === false) {
+        throw new Error(data && data.message ? data.message : 'La fuente no devolvió datos válidos.');
+      }
+      return data;
+    });
+  }
+
+  function buildAnnualMissionMetrics(monthResults, year) {
+    const days = new Set();
+    monthResults.forEach(result => {
+      if (!result || !result.success || !Array.isArray(result.dias)) {
+        throw new Error('El historial de Misiones está incompleto.');
+      }
+      result.dias.forEach(day => {
+        const date = parseAnnualSummaryDate(day);
+        if (date && date.getFullYear() === year) days.add(String(day));
+      });
+    });
+    return { visits: days.size };
+  }
+
+  function buildAnnualCourseMetrics(data, year) {
+    if (!Array.isArray(data && data.historial)) throw new Error('Historial de Maestría inválido.');
+    const records = data.historial.filter(item => {
+      const date = parseAnnualSummaryDate(item.fecha);
+      return date && date.getFullYear() === year;
+    });
+    return {
+      count: records.length,
+      hours: records.reduce((sum, item) => sum + (Number(item.horas) || 0), 0)
+    };
+  }
+
+  function buildAnnualRmaMetrics(data, year) {
+    const records = Array.isArray(data) ? data : data && (data.rmas || data.data || data.result || data.mis_rmas);
+    if (!Array.isArray(records)) throw new Error('Historial de RMA inválido.');
+    const uniqueRecords = new Map();
+    records.forEach((item, index) => {
+      const date = parseAnnualSummaryDate(item.fecha_creacion || item.fecha || item.fecha_ingreso);
+      if (!date || date.getFullYear() !== year) return;
+      const id = String(item.rma || item.numero_rma || item.id || `registro-${index}`);
+      uniqueRecords.set(id, item);
+    });
+    return { count: uniqueRecords.size };
+  }
+
+  function buildAnnualShippingMetrics(data, year) {
+    if (!Array.isArray(data && data.data)) throw new Error('Historial de rastreo inválido.');
+    const uniqueShipments = new Map();
+    data.data.forEach((item, index) => {
+      const date = parseAnnualSummaryDate(item.fecha_creacion || item.fecha);
+      if (!date || date.getFullYear() !== year) return;
+      const id = String(item.id_rastreo || item.id || `envio-${index}`);
+      uniqueShipments.set(id, item);
+    });
+    return { count: uniqueShipments.size };
+  }
+
+  function buildAnnualSurveyMetrics(data, year) {
+    if (data.total === undefined || data.total === null || data.total === ''
+      || data.puntos === undefined || data.puntos === null || data.puntos === ''
+      || !Number.isFinite(Number(data.total)) || !Number.isFinite(Number(data.puntos))
+      || Number(data.year) !== year) {
+      throw new Error('El historial anual de Encuestas aún no está disponible.');
+    }
+    return { count: Number(data.total), points: Number(data.puntos) };
+  }
+
+  function renderAnnualMetric(valueId, detailId, value, detail) {
+    const valueElement = document.getElementById(valueId);
+    const detailElement = document.getElementById(detailId);
+    if (valueElement) valueElement.textContent = value === null || value === undefined
+      ? '—' : Number(value).toLocaleString('es-PA');
+    if (detailElement) detailElement.textContent = detail;
+  }
+
+  function renderAnnualSummary(client, statusMessage, activity) {
     const year = updateAnnualSummaryYear();
     const authState = document.getElementById('annual-summary-auth-state');
     const content = document.getElementById('annual-summary-content');
@@ -2360,58 +2448,129 @@
     const metrics = getAnnualSummaryMetrics(client, year);
     if (status) {
       status.textContent = statusMessage || (metrics
-        ? 'Basado en los movimientos disponibles de MGM Puntos'
+        ? 'Basado en los historiales disponibles de MGM Hub'
         : 'Consultando el historial de MGM Puntos…');
     }
-    if (!metrics) return;
 
     const purchaseCount = document.getElementById('annual-summary-purchase-count');
     const purchaseTotal = document.getElementById('annual-summary-purchase-total');
     const earned = document.getElementById('annual-summary-points-earned');
     const redeemed = document.getElementById('annual-summary-points-redeemed');
     const empty = document.getElementById('annual-summary-empty-points');
-    if (purchaseCount) purchaseCount.textContent = metrics.purchases.toLocaleString('es-PA');
-    if (purchaseTotal) {
+    if (purchaseCount) purchaseCount.textContent = metrics ? metrics.purchases.toLocaleString('es-PA') : '—';
+    if (purchaseTotal && metrics) {
       const total = new Intl.NumberFormat('es-PA', { style: 'currency', currency: 'USD' })
         .format(metrics.purchaseTotal);
       purchaseTotal.textContent = `Total en compras: ${total}`;
+    } else if (purchaseTotal) {
+      purchaseTotal.textContent = 'Historial no disponible';
     }
-    if (earned) earned.textContent = metrics.pointsEarned.toLocaleString('es-PA');
-    if (redeemed) redeemed.textContent = metrics.pointsRedeemed.toLocaleString('es-PA');
-    if (empty) empty.hidden = metrics.hasPointActivity;
+    if (earned) earned.textContent = metrics ? metrics.pointsEarned.toLocaleString('es-PA') : '—';
+    if (redeemed) redeemed.textContent = metrics ? metrics.pointsRedeemed.toLocaleString('es-PA') : '—';
+    const allActivitySourcesAvailable = Boolean(metrics && activity && activity.missions
+      && activity.surveys && activity.courses && activity.rmas && activity.shipping);
+    const hasAnyActivity = Boolean(metrics && metrics.hasPointActivity)
+      || Boolean(activity && activity.missions && activity.missions.visits > 0)
+      || Boolean(activity && activity.surveys && activity.surveys.count > 0)
+      || Boolean(activity && activity.courses && activity.courses.count > 0)
+      || Boolean(activity && activity.rmas && activity.rmas.count > 0)
+      || Boolean(activity && activity.shipping && activity.shipping.count > 0);
+    if (empty) empty.hidden = !allActivitySourcesAvailable || hasAnyActivity;
+
+    const unavailable = 'Historial no disponible';
+    renderAnnualMetric('annual-summary-mission-count', 'annual-summary-mission-detail',
+      activity && activity.missions ? activity.missions.visits : null,
+      activity && activity.missions ? 'Visitas únicas registradas en el año' : activity ? unavailable : 'Consultando visitas del año');
+    renderAnnualMetric('annual-summary-survey-count', 'annual-summary-survey-detail',
+      activity && activity.surveys ? activity.surveys.count : null,
+      activity && activity.surveys
+        ? `${activity.surveys.points.toLocaleString('es-PA')} puntos acreditados`
+        : activity ? unavailable : 'Consultando respuestas del año');
+    renderAnnualMetric('annual-summary-course-count', 'annual-summary-course-detail',
+      activity && activity.courses ? activity.courses.count : null,
+      activity && activity.courses
+        ? `${activity.courses.hours.toLocaleString('es-PA')} horas registradas`
+        : activity ? unavailable : 'Consultando historial de Maestría');
+    renderAnnualMetric('annual-summary-rma-count', 'annual-summary-rma-detail',
+      activity && activity.rmas ? activity.rmas.count : null,
+      activity && activity.rmas ? 'Casos creados durante el año' : activity ? unavailable : 'Consultando casos del año');
+    renderAnnualMetric('annual-summary-shipping-count', 'annual-summary-shipping-detail',
+      activity && activity.shipping ? activity.shipping.count : null,
+      activity && activity.shipping ? 'Envíos creados durante el año' : activity ? unavailable : 'Consultando pedidos del año');
   }
 
   async function loadAnnualSummary() {
     const requestId = ++annualSummaryRequestId;
     const client = state.authUser;
-    renderAnnualSummary(client, client ? 'Actualizando movimientos…' : '');
+    renderAnnualSummary(client, client ? 'Actualizando tus historiales…' : '');
     if (!client || !client.cedula) return;
 
     const cedula = String(client.cedula);
     const sessionToken = state.sessionToken || 0;
-    try {
-      const response = await fetch(CFG.PUNTOS_GAS_URL, {
+    const year = getAnnualSummaryYear();
+    const monthCount = Number(getPanamaDateParts().month);
+    const months = Array.from({ length: monthCount }, (_, index) => index + 1);
+    const monthRequests = months.map(month => {
+      const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+      const url = `${CFG.MISIONES_GAS_URL}?action=get_month&cedula=${encodeURIComponent(cedula)}&mes=${encodeURIComponent(monthKey)}&_=${Date.now()}`;
+      return fetchAnnualSummaryJson(url);
+    });
+    const surveyUrl = `${CFG.ENCUESTAS_GAS_URL}?action=get_annual_summary&cedula=${encodeURIComponent(cedula)}&year=${year}&_=${Date.now()}`;
+    const endpoints = [
+      fetchAnnualSummaryJson(CFG.PUNTOS_GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'get_client', cedula })
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const result = await response.json();
-      if (!result.success || !result.client) {
-        throw new Error(result.message || 'El historial de MGM Puntos no está disponible.');
-      }
-      if (requestId !== annualSummaryRequestId || state.loggedOut || !state.authUser
-        || String(state.authUser.cedula) !== cedula || (state.sessionToken || 0) !== sessionToken) return;
+      }),
+      fetchAnnualSummaryJson(`${CFG.MAESTRIA_GAS_URL}?action=get_maestria&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
+      fetchAnnualSummaryJson(`${CFG.RMA_GAS_URL}?action=get_rma&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
+      fetchAnnualSummaryJson(`${CFG.RASTREO_GAS_URL}?action=buscar_cedula&cedula=${encodeURIComponent(cedula)}&_=${Date.now()}`),
+      Promise.all(monthRequests),
+      fetchAnnualSummaryJson(surveyUrl)
+    ];
+    const results = await Promise.allSettled(endpoints);
+    if (requestId !== annualSummaryRequestId || state.loggedOut || !state.authUser
+      || String(state.authUser.cedula) !== cedula || (state.sessionToken || 0) !== sessionToken) return;
 
-      state.authUser = { ...state.authUser, ...result.client };
-      localStorage.setItem(K_AUTH, JSON.stringify(state.authUser));
-      renderAnnualSummary(state.authUser, 'Resumen actualizado con los movimientos disponibles');
-    } catch (error) {
-      console.warn('[MGM Hub] No se pudo actualizar el resumen anual:', error);
-      if (requestId !== annualSummaryRequestId || !state.authUser
-        || String(state.authUser.cedula) !== cedula) return;
-      renderAnnualSummary(state.authUser, 'No se pudo actualizar; se muestran los datos guardados');
+    const keys = ['points', 'coursesSource', 'rmaSource', 'shippingSource', 'missionsSource', 'surveysSource'];
+    const sources = {};
+    results.forEach((result, index) => {
+      sources[keys[index]] = result.status === 'fulfilled' ? result.value : null;
+      if (result.status === 'rejected') {
+        console.warn(`[MGM Resumen Anual] Falló la fuente ${keys[index]}:`, result.reason);
+      }
+    });
+
+    if (sources.points && sources.points.client) {
+      state.authUser = { ...state.authUser, ...sources.points.client };
+      try {
+        localStorage.setItem(K_AUTH, JSON.stringify(state.authUser));
+      } catch (error) {
+        console.warn('[MGM Resumen Anual] No se pudo guardar la sesión actualizada:', error);
+      }
     }
+    const activity = {};
+    try {
+      if (sources.missionsSource) activity.missions = buildAnnualMissionMetrics(sources.missionsSource, year);
+    } catch (error) { console.warn('[MGM Resumen Anual] Misiones no disponible:', error); }
+    try {
+      if (sources.coursesSource) activity.courses = buildAnnualCourseMetrics(sources.coursesSource, year);
+    } catch (error) { console.warn('[MGM Resumen Anual] Maestría no disponible:', error); }
+    try {
+      if (sources.rmaSource) activity.rmas = buildAnnualRmaMetrics(sources.rmaSource, year);
+    } catch (error) { console.warn('[MGM Resumen Anual] RMA no disponible:', error); }
+    try {
+      if (sources.shippingSource) activity.shipping = buildAnnualShippingMetrics(sources.shippingSource, year);
+    } catch (error) { console.warn('[MGM Resumen Anual] Rastreo no disponible:', error); }
+    try {
+      if (sources.surveysSource) activity.surveys = buildAnnualSurveyMetrics(sources.surveysSource, year);
+    } catch (error) { console.warn('[MGM Resumen Anual] Encuestas no disponible:', error); }
+
+    const hasUnavailableSources = !(sources.points && sources.points.client)
+      || !activity.missions || !activity.courses || !activity.rmas || !activity.shipping || !activity.surveys;
+    renderAnnualSummary(state.authUser, hasUnavailableSources
+      ? 'Algunos historiales no están disponibles; las cifras restantes sí se actualizaron'
+      : 'Resumen actualizado con los historiales disponibles', activity);
   }
 
   function applyMgmAppLogo(logoConfig) {
@@ -7723,7 +7882,7 @@
   'use strict';
 
   // URL del backend — usa el mismo GAS de Notificaciones
-  const RMA_GAS_URL = 'https://script.google.com/macros/s/AKfycby8EOl7-hZ1Q8rvPCjFB2ItFrRKqwVmDoPJrhX3sM_3-O8xeoWmuZ0RxbEgNUjLN_6dfA/exec';
+  const RMA_GAS_URL = window.CFG.RMA_GAS_URL;
 
   // Mapa de estados → { clase CSS, icono, progreso % }
   const ESTADO_MAP = {
@@ -9325,7 +9484,7 @@ window.closeReferralQRModal = function () {
   'use strict';
 
   // URL del backend (Debe reemplazarse con el despliegue de rastreo_backend.gs)
-  const RASTREO_GAS_URL = 'https://script.google.com/macros/s/AKfycbwDJcl_qsvrlh7VCND2GtfwnZmD34Bko5Ac5NuG_qv3PhHm3ljtSL4DAgeA3Z2MDTwkMQ/exec';
+  const RASTREO_GAS_URL = window.CFG.RASTREO_GAS_URL;
 
   // Mapa de estados de Rastreo → { clase CSS, icono, progress % }
   const RASTREO_ESTADO_MAP = {

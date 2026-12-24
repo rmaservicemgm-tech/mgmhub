@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round&display=swap">
-  <link rel="stylesheet" href="styles.css?v=beta-14">
+  <link rel="stylesheet" href="styles.css?v=beta-15">
   <link rel="stylesheet" href="responsive.css?v=2">
   <script src="theme-manager.js?v=1" defer></script>
   <!-- jsPDF para exportacion de cotizaciones desde la Calculadora de Almacenamiento -->
@@ -1159,15 +1159,45 @@
               </article>
               <article class="annual-summary-stat annual-summary-stat--earned">
                 <span class="annual-summary-stat-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
-                <span class="annual-summary-stat-label">Puntos acumulados</span>
+                <span class="annual-summary-stat-label">Puntos acreditados</span>
                 <strong id="annual-summary-points-earned">—</strong>
-                <span class="annual-summary-stat-detail">Acreditados por compras</span>
+                <span class="annual-summary-stat-detail">Compras, misiones, encuestas y otros créditos</span>
               </article>
               <article class="annual-summary-stat annual-summary-stat--redeemed">
                 <span class="annual-summary-stat-icon"><i class="fa-solid fa-gift" aria-hidden="true"></i></span>
                 <span class="annual-summary-stat-label">Puntos redimidos</span>
                 <strong id="annual-summary-points-redeemed">—</strong>
                 <span class="annual-summary-stat-detail">Canjes registrados en el año</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--missions">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-bullseye" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Visitas en Misiones</span>
+                <strong id="annual-summary-mission-count">—</strong>
+                <span id="annual-summary-mission-detail" class="annual-summary-stat-detail">Consultando visitas del año</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--surveys">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-clipboard-question" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Encuestas completadas</span>
+                <strong id="annual-summary-survey-count">—</strong>
+                <span id="annual-summary-survey-detail" class="annual-summary-stat-detail">Consultando respuestas del año</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--learning">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Registros de cursos</span>
+                <strong id="annual-summary-course-count">—</strong>
+                <span id="annual-summary-course-detail" class="annual-summary-stat-detail">Consultando historial de Maestría</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--service">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Casos de servicio (RMA)</span>
+                <strong id="annual-summary-rma-count">—</strong>
+                <span id="annual-summary-rma-detail" class="annual-summary-stat-detail">Consultando casos del año</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--shipping">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-box-open" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Envíos registrados</span>
+                <strong id="annual-summary-shipping-count">—</strong>
+                <span id="annual-summary-shipping-detail" class="annual-summary-stat-detail">Consultando pedidos del año</span>
               </article>
             </div>
 
@@ -1209,7 +1239,7 @@
                 <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
-            <p class="annual-summary-data-note">El resumen de MGM Puntos usa los movimientos disponibles en tu cuenta. Los historiales anuales de misiones, cursos, servicio y envíos se incorporarán cuando sus fuentes estén conectadas.</p>
+            <p class="annual-summary-data-note">Las cifras se calculan con los registros guardados en cada sistema. Maestría muestra los registros de su historial, que por sí solos no confirman asistencia. Si una fuente no responde, su cifra aparecerá como no disponible.</p>
           </div>
         </section>
       </div>
@@ -7634,7 +7664,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=responsive-15"></script>
+  <script src="app.js?v=responsive-16"></script>
   <script src="netport-calculator.js?v=1"></script>
   <script src="mgm-dori-calculator.js?v=1"></script>
   <script src="mgm-poe-calculator.js?v=1"></script>
