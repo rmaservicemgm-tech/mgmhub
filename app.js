@@ -2790,10 +2790,12 @@
       const detailElement = metric.detailId && document.getElementById(metric.detailId);
       const value = valueElement ? valueElement.textContent.trim() : '—';
       const detail = detailElement ? detailElement.textContent.trim() : metric.detail || metric.fallback || '';
-      drawAnnualSummaryText(context, metric.label, x + 39, y + 20, cardWidth - 64, 17, 15, '#dbeafe', 700);
-      drawAnnualSummaryText(context, value, x + 22, y + 54, cardWidth - 44, 38, 25, '#ffffff', 800);
+      const textX = x + 39;
+      const textWidth = cardWidth - 64;
+      drawAnnualSummaryText(context, metric.label, textX, y + 20, textWidth, 17, 15, '#dbeafe', 700);
+      drawAnnualSummaryText(context, value, textX, y + 54, textWidth, 38, 25, '#ffffff', 800);
       if (detail) {
-        drawAnnualSummaryText(context, detail, x + 22, y + 112, cardWidth - 44, 14, 11, '#cbd5e1', 400);
+        drawAnnualSummaryText(context, detail, textX, y + 112, textWidth, 14, 11, '#cbd5e1', 400);
       }
     });
 
