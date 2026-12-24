@@ -850,6 +850,7 @@
       renderMissionsAccess();
       if (state.authUser) loadMissionMonth(state.missionsMonth || getCurrentMissionMonth());
     }
+    if (tabName === 'resumen-anual') loadAnnualSummary();
     if (tabName === 'promos') {
       if (state.promos.length === 0) {
         loadAllPromos();
@@ -2253,6 +2254,165 @@
   const CACHE_KEY_CLOSURE_NOTICE = 'MGM_CACHE_CLOSURE_NOTICE';
   const CACHE_KEY_APP_LOGO = 'MGM_CACHE_APP_LOGO';
   const DEFAULT_APP_LOGO_URL = 'https://mgmpty.odoo.com/web/image/68369-dbd5e226/Logo%20MGM.png';
+  let annualSummaryRequestId = 0;
+
+  function getAnnualSummaryYear() {
+    return Number(getPanamaDateParts().year);
+  }
+
+  function updateAnnualSummaryYear() {
+    const year = getAnnualSummaryYear();
+    const pageTitle = document.getElementById('annual-summary-title');
+    const homeTitle = document.getElementById('annual-summary-home-title');
+    if (pageTitle) pageTitle.textContent = `Mi resumen ${year}`;
+    if (homeTitle) homeTitle.textContent = `Mi resumen ${year}`;
+    return year;
+  }
+
+  function parseAnnualSummaryDate(value) {
+    if (!value) return null;
+    const text = String(value).trim();
+    const dayFirst = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+.*)?$/);
+    if (dayFirst) {
+      const date = new Date(Number(dayFirst[3]), Number(dayFirst[2]) - 1, Number(dayFirst[1]));
+      return date.getFullYear() === Number(dayFirst[3])
+        && date.getMonth() === Number(dayFirst[2]) - 1
+        && date.getDate() === Number(dayFirst[1]) ? date : null;
+    }
+
+    const zonedIso = text.match(/^(\d{4})-(\d{2})-(\d{2})T.*(?:Z|[+-]\d{2}:\d{2})$/i);
+    if (zonedIso) {
+      const timestamp = new Date(text);
+      if (Number.isNaN(timestamp.getTime())) return null;
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Panama', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(timestamp);
+      const values = {};
+      parts.forEach(part => { values[part.type] = part.value; });
+      return new Date(Number(values.year), Number(values.month) - 1, Number(values.day));
+    }
+
+    const calendarDate = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+    if (calendarDate) {
+      const date = new Date(Number(calendarDate[1]), Number(calendarDate[2]) - 1, Number(calendarDate[3]));
+      return date.getFullYear() === Number(calendarDate[1])
+        && date.getMonth() === Number(calendarDate[2]) - 1
+        && date.getDate() === Number(calendarDate[3]) ? date : null;
+    }
+
+    const normalized = text.replace(' ', 'T');
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function getAnnualSummaryMetrics(client, year) {
+    const history = Array.isArray(client && client.historico) ? client.historico : null;
+    if (!history) return null;
+
+    const yearTransactions = history.filter(transaction => {
+      const date = parseAnnualSummaryDate(transaction.fecha);
+      return date && date.getFullYear() === year;
+    });
+    const purchases = [];
+    let pointsEarned = 0;
+    let pointsRedeemed = 0;
+
+    yearTransactions.forEach(transaction => {
+      const points = Number(transaction.puntos) || 0;
+      const subtotal = Number(transaction.subtotal) || 0;
+      const invoice = String(transaction.factura || '').trim().toUpperCase();
+      const details = String(transaction.multiplicador || '').trim().toUpperCase();
+      const isAdjustment = details.includes('AJUSTE') || details.includes('BONIFICAC');
+      const isCreditNote = invoice.startsWith('NC-')
+        || details.includes('DEVOLUCI') || details.includes('NOTA DE CR');
+      const isExpiration = details.includes('VENCIMIENTO')
+        || details.includes('EXPIRA') || invoice.startsWith('RST-');
+
+      if (points > 0 && !isAdjustment) {
+        pointsEarned += points;
+        if (subtotal > 0) purchases.push(subtotal);
+      } else if (points < 0 && !isAdjustment && !isCreditNote && !isExpiration) {
+        pointsRedeemed += Math.abs(points);
+      }
+    });
+
+    return {
+      purchases: purchases.length,
+      purchaseTotal: purchases.reduce((total, subtotal) => total + subtotal, 0),
+      pointsEarned,
+      pointsRedeemed,
+      hasPointActivity: yearTransactions.length > 0
+    };
+  }
+
+  function renderAnnualSummary(client, statusMessage) {
+    const year = updateAnnualSummaryYear();
+    const authState = document.getElementById('annual-summary-auth-state');
+    const content = document.getElementById('annual-summary-content');
+    const status = document.getElementById('annual-summary-data-status');
+    if (!authState || !content) return;
+
+    const isAuthenticated = Boolean(client && client.cedula);
+    authState.hidden = isAuthenticated;
+    content.hidden = !isAuthenticated;
+    if (!isAuthenticated) return;
+
+    const metrics = getAnnualSummaryMetrics(client, year);
+    if (status) {
+      status.textContent = statusMessage || (metrics
+        ? 'Basado en los movimientos disponibles de MGM Puntos'
+        : 'Consultando el historial de MGM Puntos…');
+    }
+    if (!metrics) return;
+
+    const purchaseCount = document.getElementById('annual-summary-purchase-count');
+    const purchaseTotal = document.getElementById('annual-summary-purchase-total');
+    const earned = document.getElementById('annual-summary-points-earned');
+    const redeemed = document.getElementById('annual-summary-points-redeemed');
+    const empty = document.getElementById('annual-summary-empty-points');
+    if (purchaseCount) purchaseCount.textContent = metrics.purchases.toLocaleString('es-PA');
+    if (purchaseTotal) {
+      const total = new Intl.NumberFormat('es-PA', { style: 'currency', currency: 'USD' })
+        .format(metrics.purchaseTotal);
+      purchaseTotal.textContent = `Total en compras: ${total}`;
+    }
+    if (earned) earned.textContent = metrics.pointsEarned.toLocaleString('es-PA');
+    if (redeemed) redeemed.textContent = metrics.pointsRedeemed.toLocaleString('es-PA');
+    if (empty) empty.hidden = metrics.hasPointActivity;
+  }
+
+  async function loadAnnualSummary() {
+    const requestId = ++annualSummaryRequestId;
+    const client = state.authUser;
+    renderAnnualSummary(client, client ? 'Actualizando movimientos…' : '');
+    if (!client || !client.cedula) return;
+
+    const cedula = String(client.cedula);
+    const sessionToken = state.sessionToken || 0;
+    try {
+      const response = await fetch(CFG.PUNTOS_GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'get_client', cedula })
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (!result.success || !result.client) {
+        throw new Error(result.message || 'El historial de MGM Puntos no está disponible.');
+      }
+      if (requestId !== annualSummaryRequestId || state.loggedOut || !state.authUser
+        || String(state.authUser.cedula) !== cedula || (state.sessionToken || 0) !== sessionToken) return;
+
+      state.authUser = { ...state.authUser, ...result.client };
+      localStorage.setItem(K_AUTH, JSON.stringify(state.authUser));
+      renderAnnualSummary(state.authUser, 'Resumen actualizado con los movimientos disponibles');
+    } catch (error) {
+      console.warn('[MGM Hub] No se pudo actualizar el resumen anual:', error);
+      if (requestId !== annualSummaryRequestId || !state.authUser
+        || String(state.authUser.cedula) !== cedula) return;
+      renderAnnualSummary(state.authUser, 'No se pudo actualizar; se muestran los datos guardados');
+    }
+  }
 
   function applyMgmAppLogo(logoConfig) {
     const logos = document.querySelectorAll('.brand-logo-img, #install-logo, #mgm-global-loader img');
@@ -2422,7 +2582,12 @@
         applyHomeBlocksOrder(parsed.blocks || parsed, parsed.modo || 'fijo');
       }
       const cachedCards = localStorage.getItem(CACHE_KEY_HOME_CARDS);
-      if (cachedCards) applyHomeCardsOrder(JSON.parse(cachedCards));
+      if (cachedCards) {
+        const cachedCardItems = JSON.parse(cachedCards);
+        if (Array.isArray(cachedCardItems)) {
+          applyHomeCardsOrder(cachedCardItems.filter(item => String(item.id || '') !== 'resumen-anual'));
+        }
+      }
       const cachedNav = localStorage.getItem(CACHE_KEY_HOME_NAV);
       if (cachedNav) window.applyHomeNavConfig(JSON.parse(cachedNav));
       const cachedClosureNotice = localStorage.getItem(CACHE_KEY_CLOSURE_NOTICE);
@@ -2460,6 +2625,7 @@
           applyHomeCardsOrder(data.cards);
           localStorage.setItem(CACHE_KEY_HOME_CARDS, JSON.stringify(data.cards));
         }
+        updateAnnualSummaryYear();
         if (Array.isArray(data.blocks) && data.blocks.length > 0) {
           const modo = data.modoBloques || data.modo || 'fijo';
           applyHomeBlocksOrder(data.blocks, modo);

@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round&display=swap">
-  <link rel="stylesheet" href="styles.css?v=beta-13">
+  <link rel="stylesheet" href="styles.css?v=beta-14">
   <link rel="stylesheet" href="responsive.css?v=2">
   <script src="theme-manager.js?v=1" defer></script>
   <!-- jsPDF para exportacion de cotizaciones desde la Calculadora de Almacenamiento -->
@@ -94,7 +94,7 @@
   <!-- Limpiar caché viejo al actualizar version -->
   <script>
     (function () {
-      var APP_VERSION = '55';
+      var APP_VERSION = '56';
       var stored = localStorage.getItem('mgm_app_v');
       if (stored !== APP_VERSION) {
         localStorage.setItem('mgm_app_v', APP_VERSION);
@@ -461,6 +461,16 @@
       </div>
 
       <div class="quick-grid">
+        <div class="quick-card annual-summary-home-card" data-card-id="resumen-anual" onclick="switchMainTab('resumen-anual')" style="display:none;">
+          <div class="card-icon-pill" style="background:linear-gradient(135deg,#dbeafe,#ede9fe);color:#4f46e5;">
+            <i class="fa-solid fa-chart-pie"></i>
+          </div>
+          <div>
+            <div class="card-title" id="annual-summary-home-title">Mi resumen anual</div>
+            <div class="card-desc">Revive tus momentos y actividad MGM del año.</div>
+          </div>
+        </div>
+
         <div class="quick-card" data-card-id="puntos" onclick="switchMainTab('puntos')">
           <div class="card-icon-pill pill-puntos" style="position:relative;">
             <i class="fa-solid fa-coins"></i>
@@ -1106,8 +1116,105 @@
     </main>
 
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-         VISTA 2: MGM PUNTOS (PORTAL CLIENTE EXCLUSIVO)
+         VISTA 3: MGM PUNTOS (PORTAL CLIENTE EXCLUSIVO)
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    <!-- VISTA 2: RESUMEN ANUAL -->
+    <main id="view-resumen-anual" class="view-container annual-summary-view">
+      <div class="annual-summary-wrap">
+        <button type="button" class="annual-summary-back" onclick="switchMainTab('home')">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al inicio
+        </button>
+
+        <header class="annual-summary-hero">
+          <span class="annual-summary-eyebrow"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> MGM HUB</span>
+          <h1 id="annual-summary-title">Mi resumen</h1>
+          <p>Un vistazo a los momentos que compartimos este año.</p>
+        </header>
+
+        <section class="annual-summary-section" aria-labelledby="annual-summary-highlights-title">
+          <div class="annual-summary-section-heading">
+            <div>
+              <span class="annual-summary-kicker">TUS DESTACADOS</span>
+              <h2 id="annual-summary-highlights-title">Así fue tu año en MGM</h2>
+            </div>
+            <span id="annual-summary-data-status" class="annual-summary-data-status" role="status" aria-live="polite"></span>
+          </div>
+
+          <div id="annual-summary-auth-state" class="annual-summary-auth-state" hidden>
+            <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+            <div>
+              <strong>Inicia sesión para ver tu resumen</strong>
+              <p>Usa tu cuenta de MGM Puntos para consultar tu actividad personal.</p>
+            </div>
+            <button type="button" onclick="switchMainTab('puntos')">Iniciar sesión</button>
+          </div>
+
+          <div id="annual-summary-content" class="annual-summary-content" hidden>
+            <div class="annual-summary-stats">
+              <article class="annual-summary-stat annual-summary-stat--purchases">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Compras registradas</span>
+                <strong id="annual-summary-purchase-count">—</strong>
+                <span id="annual-summary-purchase-total" class="annual-summary-stat-detail">Total en compras: —</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--earned">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Puntos acumulados</span>
+                <strong id="annual-summary-points-earned">—</strong>
+                <span class="annual-summary-stat-detail">Acreditados por compras</span>
+              </article>
+              <article class="annual-summary-stat annual-summary-stat--redeemed">
+                <span class="annual-summary-stat-icon"><i class="fa-solid fa-gift" aria-hidden="true"></i></span>
+                <span class="annual-summary-stat-label">Puntos redimidos</span>
+                <strong id="annual-summary-points-redeemed">—</strong>
+                <span class="annual-summary-stat-detail">Canjes registrados en el año</span>
+              </article>
+            </div>
+
+            <div id="annual-summary-empty-points" class="annual-summary-empty" hidden>
+              <i class="fa-solid fa-seedling" aria-hidden="true"></i>
+              <div>
+                <strong>Este año también cuenta por todo lo que descubres</strong>
+                <p>No encontramos movimientos de MGM Puntos de este año en el historial disponible. Explora las misiones, encuestas y cursos para seguir participando.</p>
+              </div>
+            </div>
+
+            <div class="annual-summary-section-heading annual-summary-participation-heading">
+              <div>
+                <span class="annual-summary-kicker">MÁS FORMAS DE PARTICIPAR</span>
+                <h2>Tu año también se construye aquí</h2>
+              </div>
+              <p>Hay muchas maneras de conectar con MGM, con o sin compras.</p>
+            </div>
+
+            <div class="annual-summary-activities">
+              <button type="button" class="annual-summary-activity" onclick="switchMainTab('misiones')">
+                <span class="annual-summary-activity-icon annual-summary-activity-icon--missions"><i class="fa-solid fa-bullseye" aria-hidden="true"></i></span>
+                <span><strong>Misiones y encuestas</strong><small>Visitas, retos y tu opinión cuentan.</small></span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="annual-summary-activity" onclick="switchMainTab('agenda')">
+                <span class="annual-summary-activity-icon annual-summary-activity-icon--learning"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+                <span><strong>Cursos y certificaciones</strong><small>Aprende y crece junto a MGM.</small></span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="annual-summary-activity" onclick="switchMainTab('rma')">
+                <span class="annual-summary-activity-icon annual-summary-activity-icon--service"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
+                <span><strong>Servicio técnico</strong><small>Consulta tus gestiones de servicio.</small></span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="annual-summary-activity" onclick="switchMainTab('rastreo')">
+                <span class="annual-summary-activity-icon annual-summary-activity-icon--shipping"><i class="fa-solid fa-box-open" aria-hidden="true"></i></span>
+                <span><strong>Envíos y rastreos</strong><small>Sigue tus pedidos desde MGM Hub.</small></span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="annual-summary-data-note">El resumen de MGM Puntos usa los movimientos disponibles en tu cuenta. Los historiales anuales de misiones, cursos, servicio y envíos se incorporarán cuando sus fuentes estén conectadas.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
     <main id="view-puntos" class="view-container">
 
       <!-- SUB-NAVEGACIÓN INTERNA MGM PUNTOS -->
@@ -1431,7 +1538,7 @@
     </main>
 
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-         VISTA 3: CALENDARIO & AGENDA MGM
+         VISTA 4: CALENDARIO & AGENDA MGM
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <main id="view-agenda" class="view-container">
       <div class="calendar-wrap">
@@ -1498,7 +1605,7 @@
     </main>
 
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-         VISTA 4: PROMOCIONES DEL MES (GALERÍA COMPLETA)
+         VISTA 5: PROMOCIONES DEL MES (GALERÍA COMPLETA)
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <main id="view-misiones" class="view-container">
       <div id="missions-login-gate" class="missions-login-gate" style="display:none;">
@@ -1563,7 +1670,7 @@
     <!-- (Audio player removed) -->
 
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-         VISTA 5: CONSULTA RMA
+         VISTA 6: CONSULTA RMA
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <main id="view-rma" class="view-container">
       <div class="mgm-consulta-module">
@@ -7527,7 +7634,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=responsive-14"></script>
+  <script src="app.js?v=responsive-15"></script>
   <script src="netport-calculator.js?v=1"></script>
   <script src="mgm-dori-calculator.js?v=1"></script>
   <script src="mgm-poe-calculator.js?v=1"></script>

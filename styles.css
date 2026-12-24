@@ -388,6 +388,250 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   border-color: var(--border-light);
 }
 
+/* Annual MGM Hub recap */
+.annual-summary-view {
+  padding: 18px 16px 40px;
+}
+.annual-summary-wrap {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.annual-summary-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-blue);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.annual-summary-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0 24px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(125deg, #00214a 0%, #174e8c 58%, #6154a6 100%);
+  box-shadow: 0 12px 30px rgba(0, 33, 74, 0.18);
+}
+.annual-summary-hero::after {
+  position: absolute;
+  right: -42px;
+  bottom: -96px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(255,255,255,0.04), 0 0 0 52px rgba(255,255,255,0.035);
+  content: "";
+}
+.annual-summary-eyebrow,
+.annual-summary-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+.annual-summary-eyebrow { color: #fde68a; }
+.annual-summary-hero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 10px 0 5px;
+  font-size: clamp(27px, 6vw, 40px);
+  line-height: 1.1;
+}
+.annual-summary-hero p {
+  position: relative;
+  z-index: 1;
+  max-width: 540px;
+  margin: 0;
+  color: rgba(255,255,255,0.8);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.annual-summary-section { min-width: 0; }
+.annual-summary-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+.annual-summary-kicker { color: var(--primary-blue); }
+.annual-summary-section-heading h2 {
+  margin: 4px 0 0;
+  color: var(--text-dark);
+  font-size: 20px;
+  line-height: 1.25;
+}
+.annual-summary-data-status {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: right;
+}
+.annual-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+}
+.annual-summary-stat {
+  display: flex;
+  min-height: 168px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+}
+.annual-summary-stat-icon,
+.annual-summary-activity-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.annual-summary-stat--purchases .annual-summary-stat-icon { color: #2563eb; background: #dbeafe; }
+.annual-summary-stat--earned .annual-summary-stat-icon { color: #a16207; background: #fef3c7; }
+.annual-summary-stat--redeemed .annual-summary-stat-icon { color: #059669; background: #d1fae5; }
+.annual-summary-stat-label {
+  margin-top: 15px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.annual-summary-stat > strong {
+  margin-top: 3px;
+  color: var(--text-dark);
+  font-size: 27px;
+  line-height: 1.2;
+}
+.annual-summary-stat-detail {
+  margin-top: 5px;
+  color: var(--text-subtle);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.annual-summary-empty,
+.annual-summary-auth-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  color: #1e3a8a;
+  background: #eff6ff;
+}
+.annual-summary-auth-state[hidden],
+.annual-summary-content[hidden],
+.annual-summary-empty[hidden] { display: none !important; }
+.annual-summary-empty > i,
+.annual-summary-auth-state > i { margin-top: 2px; font-size: 20px; }
+.annual-summary-empty strong,
+.annual-summary-auth-state strong { display: block; font-size: 13px; }
+.annual-summary-empty p,
+.annual-summary-auth-state p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; }
+.annual-summary-auth-state { align-items: center; }
+.annual-summary-auth-state > div { flex: 1; }
+.annual-summary-auth-state button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: #1d4ed8;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.annual-summary-participation-heading { margin-top: 30px; }
+.annual-summary-participation-heading > p {
+  max-width: 300px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+}
+.annual-summary-activities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+.annual-summary-activity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  color: var(--text-body);
+  background: var(--bg-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.annual-summary-activity:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-blue);
+  box-shadow: var(--shadow-xs);
+}
+.annual-summary-activity > span:nth-child(2) { flex: 1; min-width: 0; }
+.annual-summary-activity strong,
+.annual-summary-activity small { display: block; }
+.annual-summary-activity strong { color: var(--text-dark); font-size: 12px; }
+.annual-summary-activity small { margin-top: 3px; color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+.annual-summary-activity > i { color: var(--text-subtle); font-size: 12px; }
+.annual-summary-activity-icon--missions { color: #a16207; background: #fef3c7; }
+.annual-summary-activity-icon--learning { color: #7c3aed; background: #ede9fe; }
+.annual-summary-activity-icon--service { color: #4f46e5; background: #e0e7ff; }
+.annual-summary-activity-icon--shipping { color: #0284c7; background: #e0f2fe; }
+.annual-summary-data-note {
+  margin: 14px 0 0;
+  color: var(--text-subtle);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.annual-summary-home-card .card-icon-pill { margin-bottom: 10px; }
+
+:root[data-theme="dark"] .annual-summary-stat,
+:root[data-theme="dark"] .annual-summary-activity {
+  background: var(--bg-card);
+}
+:root[data-theme="dark"] .annual-summary-empty,
+:root[data-theme="dark"] .annual-summary-auth-state {
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+  background: rgba(30, 64, 175, 0.18);
+}
+
+@media (max-width: 520px) {
+  .annual-summary-view { padding-inline: 14px; }
+  .annual-summary-hero { padding: 24px 20px; }
+  .annual-summary-section-heading { align-items: flex-start; }
+  .annual-summary-participation-heading { flex-direction: column; }
+  .annual-summary-participation-heading > p { text-align: left; }
+  .annual-summary-auth-state { flex-wrap: wrap; }
+  .annual-summary-auth-state button { margin-left: 34px; }
+}
+
 /* "Pronto" badge inline */
 .badge-soon {
   display: inline-block;
