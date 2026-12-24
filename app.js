@@ -2259,7 +2259,6 @@
   const CACHE_KEY_APP_LOGO = 'MGM_CACHE_APP_LOGO';
   const DEFAULT_APP_LOGO_URL = 'https://mgmpty.odoo.com/web/image/68369-dbd5e226/Logo%20MGM.png';
   let annualSummaryRequestId = 0;
-  let annualSummaryRendererPromise = null;
 
   function getAnnualSummaryYear() {
     return Number(getPanamaDateParts().year);
@@ -2548,31 +2547,6 @@
       activity && activity.shipping ? 'Envíos creados durante el año' : activity ? unavailable : 'Consultando pedidos del año');
   }
 
-  function loadAnnualSummaryRenderer() {
-    if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
-    if (annualSummaryRendererPromise) return annualSummaryRendererPromise;
-
-    annualSummaryRendererPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-      script.async = true;
-      script.onload = () => {
-        if (typeof window.html2canvas === 'function') {
-          resolve(window.html2canvas);
-        } else {
-          annualSummaryRendererPromise = null;
-          reject(new Error('El generador de imágenes no se inicializó.'));
-        }
-      };
-      script.onerror = () => {
-        annualSummaryRendererPromise = null;
-        reject(new Error('No se pudo cargar el generador de imágenes.'));
-      };
-      document.head.appendChild(script);
-    });
-    return annualSummaryRendererPromise;
-  }
-
   function getAnnualSummaryInitials(name) {
     const words = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return 'M';
@@ -2614,91 +2588,190 @@
     }
   }
 
-  async function createAnnualSummaryShareCard(client, year) {
-    const card = document.createElement('section');
-    card.className = 'annual-summary-share-canvas';
-    card.setAttribute('aria-hidden', 'true');
-
-    const brand = document.createElement('div');
-    brand.className = 'annual-summary-share-topline';
-    const logo = new Image();
-    logo.className = 'annual-summary-share-logo';
-    logo.alt = 'MGM';
-    await new Promise(resolve => {
-      logo.onload = resolve;
-      logo.onerror = resolve;
-      logo.src = './logo-mgm-watermark.png';
-    });
-    if (logo.naturalWidth) {
-      brand.appendChild(logo);
-    } else {
-      console.warn('[MGM Resumen Anual] No se pudo cargar el logo MGM para la imagen compartida.');
+  async function loadAnnualSummaryLogo() {
+    const image = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('No se pudo cargar el logo MGM.'));
+        image.src = './logo-mgm-watermark.png';
+      });
+      return image.naturalWidth ? image : null;
+    } catch (error) {
+      console.warn('[MGM Resumen Anual] Se omitió el logo en la imagen:', error);
+      return null;
     }
-    const brandInfo = document.createElement('div');
-    brandInfo.className = 'annual-summary-share-brand';
-    const brandName = document.createElement('span');
-    brandName.className = 'annual-summary-share-brand-name';
-    brandName.textContent = 'MGM';
-    const brandHub = document.createElement('strong');
-    brandHub.className = 'annual-summary-share-brand-hub';
-    brandHub.textContent = 'HUB';
-    const brandLabel = document.createElement('span');
-    brandLabel.className = 'annual-summary-share-brand-label';
-    brandLabel.textContent = 'TU RESUMEN';
-    brandInfo.append(brandName, brandHub, brandLabel);
-    brand.appendChild(brandInfo);
-    card.appendChild(brand);
+  }
 
-    const profile = document.createElement('div');
-    profile.className = 'annual-summary-share-profile';
-    const avatar = document.createElement('div');
-    avatar.className = 'annual-summary-share-avatar';
-    const profileImage = await loadAnnualSummaryAvatar(client);
+  function drawAnnualSummaryRoundedRect(context, x, y, width, height, radius, fill, stroke) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.lineTo(x + width - r, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + r);
+    context.lineTo(x + width, y + height - r);
+    context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    context.lineTo(x + r, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - r);
+    context.lineTo(x, y + r);
+    context.quadraticCurveTo(x, y, x + r, y);
+    context.closePath();
+    context.fillStyle = fill;
+    context.fill();
+    if (stroke) {
+      context.strokeStyle = stroke;
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  }
+
+  function drawAnnualSummaryText(context, value, x, y, maxWidth, fontSize, minFontSize, color, weight) {
+    const text = String(value || '—');
+    let size = fontSize;
+    context.textAlign = 'left';
+    context.textBaseline = 'top';
+    context.fillStyle = color;
+    context.font = `${weight} ${size}px Outfit, Arial, sans-serif`;
+    while (context.measureText(text).width > maxWidth && size > minFontSize) {
+      size -= 1;
+      context.font = `${weight} ${size}px Outfit, Arial, sans-serif`;
+    }
+    context.fillText(text, x, y);
+  }
+
+  async function renderAnnualSummaryCanvas(client, year) {
+    const [profileImage, logo] = await Promise.all([
+      loadAnnualSummaryAvatar(client),
+      loadAnnualSummaryLogo()
+    ]);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('El navegador no pudo preparar el lienzo de la imagen.');
+
+    const background = context.createLinearGradient(0, 0, 1080, 1350);
+    background.addColorStop(0, '#031a38');
+    background.addColorStop(0.52, '#0c4274');
+    background.addColorStop(1, '#152c60');
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const glow = context.createRadialGradient(960, 120, 10, 960, 120, 440);
+    glow.addColorStop(0, 'rgba(116, 95, 205, 0.55)');
+    glow.addColorStop(1, 'rgba(116, 95, 205, 0)');
+    context.fillStyle = glow;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (logo) {
+      const maxLogoWidth = 170;
+      const maxLogoHeight = 132;
+      const scale = Math.min(maxLogoWidth / logo.naturalWidth, maxLogoHeight / logo.naturalHeight);
+      const logoWidth = logo.naturalWidth * scale;
+      const logoHeight = logo.naturalHeight * scale;
+      context.drawImage(logo, 70 + (maxLogoWidth - logoWidth) / 2, 34 + (maxLogoHeight - logoHeight) / 2, logoWidth, logoHeight);
+    }
+    context.textBaseline = 'top';
+    context.textAlign = 'right';
+    context.font = '900 43px Outfit, Arial, sans-serif';
+    context.fillStyle = '#ffffff';
+    context.fillText('MGM', 885, 54);
+    context.fillStyle = '#fde68a';
+    context.fillText('HUB', 1010, 54);
+    context.font = '800 15px Outfit, Arial, sans-serif';
+    context.fillStyle = '#dbeafe';
+    context.fillText('TU RESUMEN', 1010, 109);
+
+    const centerX = 540;
+    const avatarY = 250;
+    const avatarRadius = 74;
+    const avatarGradient = context.createLinearGradient(centerX - avatarRadius, avatarY - avatarRadius, centerX + avatarRadius, avatarY + avatarRadius);
+    avatarGradient.addColorStop(0, '#16a1cb');
+    avatarGradient.addColorStop(1, '#6253b7');
+    context.save();
+    context.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    context.shadowBlur = 24;
+    context.shadowOffsetY = 10;
+    context.beginPath();
+    context.arc(centerX, avatarY, avatarRadius, 0, Math.PI * 2);
+    context.fillStyle = avatarGradient;
+    context.fill();
+    context.restore();
+
     if (profileImage) {
-      avatar.appendChild(profileImage);
+      const imageScale = Math.max((avatarRadius * 2) / profileImage.naturalWidth, (avatarRadius * 2) / profileImage.naturalHeight);
+      const imageWidth = profileImage.naturalWidth * imageScale;
+      const imageHeight = profileImage.naturalHeight * imageScale;
+      context.save();
+      context.beginPath();
+      context.arc(centerX, avatarY, avatarRadius - 4, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(profileImage, centerX - imageWidth / 2, avatarY - imageHeight / 2, imageWidth, imageHeight);
+      context.restore();
     } else {
-      avatar.textContent = getAnnualSummaryInitials(client.nombre);
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.font = '800 54px Outfit, Arial, sans-serif';
+      context.fillStyle = '#ffffff';
+      context.fillText(getAnnualSummaryInitials(client.nombre), centerX, avatarY + 1);
     }
-    const title = document.createElement('h2');
-    title.textContent = `Tu año en MGM ${year}`;
-    const subtitle = document.createElement('p');
-    subtitle.textContent = 'Gracias por ser parte de nuestra comunidad';
-    profile.append(avatar, title, subtitle);
-    card.appendChild(profile);
+    context.beginPath();
+    context.arc(centerX, avatarY, avatarRadius - 2, 0, Math.PI * 2);
+    context.strokeStyle = 'rgba(255,255,255,0.88)';
+    context.lineWidth = 5;
+    context.stroke();
+
+    context.textAlign = 'center';
+    context.textBaseline = 'top';
+    context.fillStyle = '#ffffff';
+    context.font = '800 43px Outfit, Arial, sans-serif';
+    context.fillText(`Tu año en MGM ${year}`, centerX, 354);
+    context.fillStyle = '#dbeafe';
+    context.font = '400 20px Outfit, Arial, sans-serif';
+    context.fillText('Gracias por ser parte de nuestra comunidad', centerX, 409);
 
     const metrics = [
-      ['Compras registradas', 'annual-summary-purchase-count', 'annual-summary-purchase-total'],
-      ['Puntos acreditados', 'annual-summary-points-earned', null],
-      ['Puntos redimidos', 'annual-summary-points-redeemed', null],
-      ['Visitas en Misiones', 'annual-summary-mission-count', 'annual-summary-mission-detail'],
-      ['Encuestas completadas', 'annual-summary-survey-count', 'annual-summary-survey-detail'],
-      ['Registros de cursos', 'annual-summary-course-count', 'annual-summary-course-detail'],
-      ['Casos de servicio (RMA)', 'annual-summary-rma-count', 'annual-summary-rma-detail'],
-      ['Envíos registrados', 'annual-summary-shipping-count', 'annual-summary-shipping-detail']
+      { label: 'Compras registradas', valueId: 'annual-summary-purchase-count', detailId: 'annual-summary-purchase-total', fallback: 'Total en compras: —', accent: '#60a5fa' },
+      { label: 'Puntos acreditados', valueId: 'annual-summary-points-earned', detail: 'Compras, misiones, encuestas y otros créditos', accent: '#fbbf24' },
+      { label: 'Puntos redimidos', valueId: 'annual-summary-points-redeemed', detail: 'Canjes registrados en el año', accent: '#34d399' },
+      { label: 'Visitas en Misiones', valueId: 'annual-summary-mission-count', detailId: 'annual-summary-mission-detail', fallback: 'Visitas registradas en el año', accent: '#fbbf24' },
+      { label: 'Encuestas completadas', valueId: 'annual-summary-survey-count', detailId: 'annual-summary-survey-detail', fallback: 'Respuestas del año', accent: '#f472b6' },
+      { label: 'Registros de cursos', valueId: 'annual-summary-course-count', detailId: 'annual-summary-course-detail', fallback: 'Cursos y horas de Maestría', accent: '#a78bfa' },
+      { label: 'Casos de servicio (RMA)', valueId: 'annual-summary-rma-count', detailId: 'annual-summary-rma-detail', fallback: 'Casos creados durante el año', accent: '#818cf8' },
+      { label: 'Envíos registrados', valueId: 'annual-summary-shipping-count', detailId: 'annual-summary-shipping-detail', fallback: 'Envíos creados durante el año', accent: '#38bdf8' }
     ];
-    const grid = document.createElement('div');
-    grid.className = 'annual-summary-share-grid';
-    metrics.forEach(([label, valueId, detailId]) => {
-      const stat = document.createElement('article');
-      stat.className = 'annual-summary-share-stat';
-      const statLabel = document.createElement('span');
-      statLabel.textContent = label;
-      const statValue = document.createElement('strong');
-      const valueElement = document.getElementById(valueId);
-      statValue.textContent = valueElement ? valueElement.textContent : '—';
-      const statDetail = document.createElement('small');
-      const detailElement = detailId && document.getElementById(detailId);
-      statDetail.textContent = detailElement ? detailElement.textContent : '';
-      stat.append(statLabel, statValue, statDetail);
-      grid.appendChild(stat);
-    });
-    card.appendChild(grid);
+    const startX = 70;
+    const startY = 492;
+    const cardWidth = 460;
+    const cardHeight = 154;
+    const columnGap = 20;
+    const rowGap = 16;
+    metrics.forEach((metric, index) => {
+      const column = index % 2;
+      const row = Math.floor(index / 2);
+      const x = startX + column * (cardWidth + columnGap);
+      const y = startY + row * (cardHeight + rowGap);
+      drawAnnualSummaryRoundedRect(context, x, y, cardWidth, cardHeight, 18,
+        'rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)');
+      drawAnnualSummaryRoundedRect(context, x + 20, y + 23, 5, 28, 2,
+        metric.accent, null);
 
-    const footer = document.createElement('div');
-    footer.className = 'annual-summary-share-footer';
-    footer.textContent = 'MGM Hub · Soluciones y beneficios';
-    card.appendChild(footer);
-    return card;
+      const valueElement = document.getElementById(metric.valueId);
+      const detailElement = metric.detailId && document.getElementById(metric.detailId);
+      const value = valueElement ? valueElement.textContent.trim() : '—';
+      const detail = detailElement ? detailElement.textContent.trim() : metric.detail || metric.fallback || '';
+      drawAnnualSummaryText(context, metric.label, x + 39, y + 20, cardWidth - 64, 17, 15, '#dbeafe', 700);
+      drawAnnualSummaryText(context, value, x + 22, y + 54, cardWidth - 44, 38, 25, '#ffffff', 800);
+      if (detail) {
+        drawAnnualSummaryText(context, detail, x + 22, y + 112, cardWidth - 44, 14, 11, '#cbd5e1', 400);
+      }
+    });
+
+    context.textAlign = 'center';
+    context.textBaseline = 'top';
+    context.font = '700 16px Outfit, Arial, sans-serif';
+    context.fillStyle = '#dbeafe';
+    context.fillText('MGM Hub · Soluciones y beneficios', centerX, 1277);
+    return canvas;
   }
 
   function downloadAnnualSummaryImage(blob, year) {
@@ -2727,34 +2800,12 @@
     const year = getAnnualSummaryYear();
     button.disabled = true;
     button.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparando imagen...';
-    let card;
     try {
-      const renderer = await loadAnnualSummaryRenderer();
-      card = await createAnnualSummaryShareCard(client, year);
-      document.body.appendChild(card);
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await renderAnnualSummaryCanvas(client, year);
       if (!state.authUser || String(state.authUser.cedula) !== cedula) {
         throw new Error('La sesión cambió mientras se preparaba la imagen.');
       }
 
-      const canvas = await renderer(card, {
-        backgroundColor: null,
-        height: 1350,
-        width: 1080,
-        scale: 1,
-        useCORS: true,
-        allowTaint: false,
-        logging: false,
-        windowWidth: 1080,
-        windowHeight: 1350,
-        onclone: clonedDocument => {
-          const clonedCard = clonedDocument.querySelector('.annual-summary-share-canvas');
-          if (clonedCard) {
-            clonedCard.style.opacity = '1';
-            clonedCard.style.zIndex = '9999';
-          }
-        }
-      });
       const blob = await new Promise((resolve, reject) => {
         canvas.toBlob(result => result
           ? resolve(result)
@@ -2803,7 +2854,6 @@
         window.showToast(error.message || 'No se pudo crear la imagen del resumen.', 'fa-solid fa-triangle-exclamation');
       }
     } finally {
-      if (card && card.parentNode) card.remove();
       button.disabled = false;
       button.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Compartir resumen';
     }
