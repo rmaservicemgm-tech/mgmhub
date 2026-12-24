@@ -2259,6 +2259,7 @@
   const CACHE_KEY_APP_LOGO = 'MGM_CACHE_APP_LOGO';
   const DEFAULT_APP_LOGO_URL = 'https://mgmpty.odoo.com/web/image/68369-dbd5e226/Logo%20MGM.png';
   let annualSummaryRequestId = 0;
+  let annualSummaryRendererPromise = null;
 
   function getAnnualSummaryYear() {
     return Number(getPanamaDateParts().year);
@@ -2273,7 +2274,7 @@
     return year;
   }
 
-  function parseAnnualSummaryDate(value) {
+  function parseAnnualSummaryDate(value, yearHint) {
     if (!value) return null;
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
     const text = String(value).trim();
@@ -2307,7 +2308,7 @@
         && date.getDate() === Number(calendarDate[3]) ? date : null;
     }
 
-    const spanishDate = text.match(/\b(\d{1,2})\s+de\s+([a-záéíóúñ]+)(?:\s+de)?\s+(\d{4})\b/i);
+    const spanishDate = text.match(/\b(\d{1,2})\s+de\s+([a-záéíóúñ]+)(?:\s+de)?(?:\s+(\d{4})\b)?/i);
     if (spanishDate) {
       const months = {
         enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
@@ -2317,9 +2318,25 @@
       const monthName = spanishDate[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const month = months[monthName];
       if (month !== undefined) {
-        const date = new Date(Number(spanishDate[3]), month, Number(spanishDate[1]));
-        return date.getFullYear() === Number(spanishDate[3])
-          && date.getMonth() === month && date.getDate() === Number(spanishDate[1]) ? date : null;
+        const day = Number(spanishDate[1]);
+        if (spanishDate[3]) {
+          const parsedYear = Number(spanishDate[3]);
+          const date = new Date(parsedYear, month, day);
+          return date.getFullYear() === parsedYear
+            && date.getMonth() === month && date.getDate() === day ? date : null;
+        }
+
+        const weekdayMatch = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/);
+        const weekdayNumbers = {
+          domingo: 0, lunes: 1, martes: 2, miercoles: 3,
+          jueves: 4, viernes: 5, sabado: 6
+        };
+        if (!weekdayMatch || !Number.isInteger(yearHint)) return null;
+        // Maestría omits some years; only assign a year when its calendar weekday matches.
+        const date = new Date(yearHint, month, day);
+        return date.getMonth() === month && date.getDate() === day
+          && date.getDay() === weekdayNumbers[weekdayMatch[1]] ? date : null;
       }
     }
 
@@ -2399,13 +2416,24 @@
 
   function buildAnnualCourseMetrics(data, year) {
     if (!Array.isArray(data && data.historial)) throw new Error('Historial de Maestría inválido.');
-    const records = data.historial.filter(item => {
-      const date = parseAnnualSummaryDate(item.fecha);
-      return date && date.getFullYear() === year;
-    });
+    const parsedRecords = data.historial.map(item => ({
+      item,
+      date: parseAnnualSummaryDate(item.fecha, year)
+    }));
+    const hasYearlessWeekdayDate = value => {
+      const text = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const hasMonthAndDay = /\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/.test(text);
+      const hasWeekday = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(text);
+      return hasMonthAndDay && hasWeekday && !/\b\d{4}\b/.test(text);
+    };
+    if (parsedRecords.some(record => !record.date && !hasYearlessWeekdayDate(record.item.fecha))) {
+      throw new Error('No se pudo determinar el año de todas las fechas de Maestría.');
+    }
+    const records = parsedRecords.filter(record => record.date && record.date.getFullYear() === year);
     return {
       count: records.length,
-      hours: records.reduce((sum, item) => sum + (Number(item.horas) || 0), 0)
+      hours: records.reduce((sum, record) => sum + (Number(record.item.horas) || 0), 0),
+      points: records.reduce((sum, record) => sum + (Number(record.item.puntos) || 0), 0)
     };
   }
 
@@ -2457,11 +2485,13 @@
     const authState = document.getElementById('annual-summary-auth-state');
     const content = document.getElementById('annual-summary-content');
     const status = document.getElementById('annual-summary-data-status');
+    const shareButton = document.getElementById('annual-summary-share-button');
     if (!authState || !content) return;
 
     const isAuthenticated = Boolean(client && client.cedula);
     authState.hidden = isAuthenticated;
     content.hidden = !isAuthenticated;
+    if (shareButton) shareButton.hidden = !isAuthenticated || !activity;
     if (!isAuthenticated) return;
 
     const metrics = getAnnualSummaryMetrics(client, year);
@@ -2508,7 +2538,7 @@
     renderAnnualMetric('annual-summary-course-count', 'annual-summary-course-detail',
       activity && activity.courses ? activity.courses.count : null,
       activity && activity.courses
-        ? `${activity.courses.hours.toLocaleString('es-PA')} horas registradas`
+        ? `${activity.courses.hours.toLocaleString('es-PA')} horas · ${activity.courses.points.toLocaleString('es-PA')} puntos de Maestría`
         : activity ? unavailable : 'Consultando historial de Maestría');
     renderAnnualMetric('annual-summary-rma-count', 'annual-summary-rma-detail',
       activity && activity.rmas ? activity.rmas.count : null,
@@ -2517,6 +2547,236 @@
       activity && activity.shipping ? activity.shipping.count : null,
       activity && activity.shipping ? 'Envíos creados durante el año' : activity ? unavailable : 'Consultando pedidos del año');
   }
+
+  function loadAnnualSummaryRenderer() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+    if (annualSummaryRendererPromise) return annualSummaryRendererPromise;
+
+    annualSummaryRendererPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      script.async = true;
+      script.onload = () => {
+        if (typeof window.html2canvas === 'function') {
+          resolve(window.html2canvas);
+        } else {
+          annualSummaryRendererPromise = null;
+          reject(new Error('El generador de imágenes no se inicializó.'));
+        }
+      };
+      script.onerror = () => {
+        annualSummaryRendererPromise = null;
+        reject(new Error('No se pudo cargar el generador de imágenes.'));
+      };
+      document.head.appendChild(script);
+    });
+    return annualSummaryRendererPromise;
+  }
+
+  function getAnnualSummaryInitials(name) {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return 'M';
+    const lastWord = words.length > 1 ? words[words.length - 1] : '';
+    return `${Array.from(words[0])[0]}${lastWord ? Array.from(lastWord)[0] : ''}`
+      .toLocaleUpperCase('es-PA');
+  }
+
+  async function loadAnnualSummaryAvatar(client) {
+    const candidates = [client.avatar, client.avatarDriveUrl]
+      .filter(value => typeof value === 'string' && value.trim())
+      .map(value => value.trim());
+    if (!candidates.length) return null;
+
+    const isLocalImage = value => {
+      if (/^(data:|blob:)/i.test(value)) return true;
+      try {
+        return new URL(value, window.location.href).origin === window.location.origin;
+      } catch (error) {
+        return false;
+      }
+    };
+    const source = candidates.find(isLocalImage) || candidates[0];
+    const image = new Image();
+    image.alt = '';
+    image.decoding = 'async';
+    if (!isLocalImage(source)) image.crossOrigin = 'anonymous';
+
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('La foto no permite exportación desde este origen.'));
+        image.src = source;
+      });
+      return image.naturalWidth ? image : null;
+    } catch (error) {
+      console.warn('[MGM Resumen Anual] Se usarán iniciales porque el avatar no se pudo exportar:', error);
+      return null;
+    }
+  }
+
+  async function createAnnualSummaryShareCard(client, year) {
+    const card = document.createElement('section');
+    card.className = 'annual-summary-share-canvas';
+    card.setAttribute('aria-hidden', 'true');
+
+    const brand = document.createElement('div');
+    brand.className = 'annual-summary-share-topline';
+    const brandName = document.createElement('span');
+    brandName.textContent = 'MGM HUB';
+    const brandLabel = document.createElement('span');
+    brandLabel.textContent = 'TU RESUMEN';
+    brand.append(brandName, brandLabel);
+    card.appendChild(brand);
+
+    const profile = document.createElement('div');
+    profile.className = 'annual-summary-share-profile';
+    const avatar = document.createElement('div');
+    avatar.className = 'annual-summary-share-avatar';
+    const profileImage = await loadAnnualSummaryAvatar(client);
+    if (profileImage) {
+      avatar.appendChild(profileImage);
+    } else {
+      avatar.textContent = getAnnualSummaryInitials(client.nombre);
+    }
+    const title = document.createElement('h2');
+    title.textContent = `Tu año en MGM ${year}`;
+    const subtitle = document.createElement('p');
+    subtitle.textContent = 'Gracias por ser parte de nuestra comunidad';
+    profile.append(avatar, title, subtitle);
+    card.appendChild(profile);
+
+    const metrics = [
+      ['Compras registradas', 'annual-summary-purchase-count', 'annual-summary-purchase-total'],
+      ['Puntos acreditados', 'annual-summary-points-earned', null],
+      ['Puntos redimidos', 'annual-summary-points-redeemed', null],
+      ['Visitas en Misiones', 'annual-summary-mission-count', 'annual-summary-mission-detail'],
+      ['Encuestas completadas', 'annual-summary-survey-count', 'annual-summary-survey-detail'],
+      ['Registros de cursos', 'annual-summary-course-count', 'annual-summary-course-detail'],
+      ['Casos de servicio (RMA)', 'annual-summary-rma-count', 'annual-summary-rma-detail'],
+      ['Envíos registrados', 'annual-summary-shipping-count', 'annual-summary-shipping-detail']
+    ];
+    const grid = document.createElement('div');
+    grid.className = 'annual-summary-share-grid';
+    metrics.forEach(([label, valueId, detailId]) => {
+      const stat = document.createElement('article');
+      stat.className = 'annual-summary-share-stat';
+      const statLabel = document.createElement('span');
+      statLabel.textContent = label;
+      const statValue = document.createElement('strong');
+      const valueElement = document.getElementById(valueId);
+      statValue.textContent = valueElement ? valueElement.textContent : '—';
+      const statDetail = document.createElement('small');
+      const detailElement = detailId && document.getElementById(detailId);
+      statDetail.textContent = detailElement ? detailElement.textContent : '';
+      stat.append(statLabel, statValue, statDetail);
+      grid.appendChild(stat);
+    });
+    card.appendChild(grid);
+
+    const footer = document.createElement('div');
+    footer.className = 'annual-summary-share-footer';
+    footer.textContent = 'MGM Hub · Soluciones y beneficios';
+    card.appendChild(footer);
+    return card;
+  }
+
+  function downloadAnnualSummaryImage(blob, year) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `mgm-resumen-${year}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  window.shareAnnualSummary = async function () {
+    const button = document.getElementById('annual-summary-share-button');
+    const client = state.authUser;
+    if (!client || !client.cedula || !button || button.disabled) return;
+
+    const cedula = String(client.cedula);
+    const year = getAnnualSummaryYear();
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Preparando imagen...';
+    let card;
+    try {
+      const renderer = await loadAnnualSummaryRenderer();
+      card = await createAnnualSummaryShareCard(client, year);
+      document.body.appendChild(card);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (!state.authUser || String(state.authUser.cedula) !== cedula) {
+        throw new Error('La sesión cambió mientras se preparaba la imagen.');
+      }
+
+      const canvas = await renderer(card, {
+        backgroundColor: null,
+        height: 1350,
+        width: 1080,
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        windowWidth: 1080,
+        windowHeight: 1350,
+        onclone: clonedDocument => {
+          const clonedCard = clonedDocument.querySelector('.annual-summary-share-canvas');
+          if (clonedCard) {
+            clonedCard.style.opacity = '1';
+            clonedCard.style.zIndex = '9999';
+          }
+        }
+      });
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => result
+          ? resolve(result)
+          : reject(new Error('El navegador no pudo crear el archivo PNG.')), 'image/png');
+      });
+      const filename = `mgm-resumen-${year}.png`;
+      const file = typeof File === 'function'
+        ? new File([blob], filename, { type: 'image/png' })
+        : null;
+      let canShareFile = false;
+      if (file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+        try {
+          canShareFile = navigator.canShare({ files: [file] });
+        } catch (error) {
+          console.warn('[MGM Resumen Anual] Compartir archivo no está disponible:', error);
+        }
+      }
+
+      if (canShareFile) {
+        try {
+          await navigator.share({ files: [file], title: `Mi resumen MGM ${year}` });
+          if (typeof window.showToast === 'function') {
+            window.showToast('Resumen compartido.', 'fa-solid fa-circle-check');
+          }
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+          console.warn('[MGM Resumen Anual] No se pudo abrir el menú para compartir:', error);
+          downloadAnnualSummaryImage(blob, year);
+          if (typeof window.showToast === 'function') {
+            window.showToast('No se pudo abrir compartir; descargamos la imagen.', 'fa-solid fa-download');
+          }
+        }
+      } else {
+        downloadAnnualSummaryImage(blob, year);
+        if (typeof window.showToast === 'function') {
+          window.showToast('Imagen del resumen descargada.', 'fa-solid fa-download');
+        }
+      }
+    } catch (error) {
+      console.error('[MGM Resumen Anual] No se pudo crear la imagen:', error);
+      if (typeof window.showToast === 'function') {
+        window.showToast(error.message || 'No se pudo crear la imagen del resumen.', 'fa-solid fa-triangle-exclamation');
+      }
+    } finally {
+      if (card && card.parentNode) card.remove();
+      button.disabled = false;
+      button.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Compartir resumen';
+    }
+  };
 
   async function loadAnnualSummary() {
     const requestId = ++annualSummaryRequestId;
@@ -4454,43 +4714,7 @@
 
       const now = new Date();
 
-      const parseDate = (dStr) => {
-        if (!dStr) return null;
-        if (dStr instanceof Date) return isNaN(dStr.getTime()) ? null : dStr;
-        const s = String(dStr).trim();
-        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return new Date(s);
-
-        // Formatos DD/MM/YYYY o DD-MM-YYYY o DD/MM/YY
-        const matchDigits = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
-        if (matchDigits) {
-          const day = parseInt(matchDigits[1], 10);
-          const month = parseInt(matchDigits[2], 10) - 1;
-          let year = parseInt(matchDigits[3], 10);
-          if (year < 100) year += 2000;
-          return new Date(year, month, day);
-        }
-
-        // Formatos en español como "Viernes, 25 de septiembre..." o "14 de octubre..."
-        const meses = {
-          enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
-          julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11,
-          ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5,
-          jul: 6, ago: 7, sep: 8, oct: 9, nov: 10, dic: 11
-        };
-        const sLower = s.toLowerCase();
-        for (const mKey in meses) {
-          if (sLower.includes(mKey)) {
-            const dayMatch = s.match(/\b(\d{1,2})\b/);
-            const yearMatch = s.match(/\b(20\d{2})\b/);
-            const day = dayMatch ? parseInt(dayMatch[1], 10) : 1;
-            const year = yearMatch ? parseInt(yearMatch[1], 10) : now.getFullYear();
-            return new Date(year, meses[mKey], day);
-          }
-        }
-
-        const d = new Date(s);
-        return isNaN(d.getTime()) ? null : d;
-      };
+      const parseDate = value => parseAnnualSummaryDate(value, getAnnualSummaryYear());
 
       if (Array.isArray(data.historial) && data.historial.length > 0) {
         data.historial.forEach(c => {
@@ -4508,11 +4732,6 @@
             if (diffDays <= 180 && diffDays >= -7) {
               c150++; p150 += pts; h150 += hrs;
             }
-          } else {
-            // Si no se puede extraer la fecha, al ser cursos activos recientes se contabilizan
-            c30++; p30 += pts; h30 += hrs;
-            c90++; p90 += pts; h90 += hrs;
-            c150++; p150 += pts; h150 += hrs;
           }
         });
       } else if (data.total_cursos > 0) {

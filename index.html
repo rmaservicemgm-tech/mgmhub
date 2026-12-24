@@ -51,7 +51,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round&display=swap">
-  <link rel="stylesheet" href="styles.css?v=beta-15">
+  <link rel="stylesheet" href="styles.css?v=beta-16">
   <link rel="stylesheet" href="responsive.css?v=2">
   <script src="theme-manager.js?v=1" defer></script>
   <!-- jsPDF para exportacion de cotizaciones desde la Calculadora de Almacenamiento -->
@@ -1137,7 +1137,13 @@
               <span class="annual-summary-kicker">TUS DESTACADOS</span>
               <h2 id="annual-summary-highlights-title">Así fue tu año en MGM</h2>
             </div>
-            <span id="annual-summary-data-status" class="annual-summary-data-status" role="status" aria-live="polite"></span>
+            <div class="annual-summary-heading-tools">
+              <span id="annual-summary-data-status" class="annual-summary-data-status" role="status" aria-live="polite"></span>
+              <button id="annual-summary-share-button" class="annual-summary-share-button" type="button"
+                onclick="shareAnnualSummary()" hidden>
+                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Compartir resumen
+              </button>
+            </div>
           </div>
 
           <div id="annual-summary-auth-state" class="annual-summary-auth-state" hidden>
@@ -7664,7 +7670,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=responsive-17"></script>
+  <script src="app.js?v=responsive-20"></script>
   <script src="netport-calculator.js?v=1"></script>
   <script src="mgm-dori-calculator.js?v=1"></script>
   <script src="mgm-poe-calculator.js?v=1"></script>
