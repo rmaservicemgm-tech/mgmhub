@@ -2269,7 +2269,19 @@
     const pageTitle = document.getElementById('annual-summary-title');
     const homeTitle = document.getElementById('annual-summary-home-title');
     if (pageTitle) pageTitle.textContent = `Mi resumen ${year}`;
-    if (homeTitle) homeTitle.textContent = `Mi resumen ${year}`;
+    if (homeTitle) {
+      const badge = homeTitle.querySelector('[data-home-card-badge]');
+      if (!badge) {
+        homeTitle.textContent = `Mi resumen ${year}`;
+      } else {
+        const titleNode = Array.from(homeTitle.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
+        if (titleNode) {
+          titleNode.nodeValue = `Mi resumen ${year} `;
+        } else {
+          homeTitle.insertBefore(document.createTextNode(`Mi resumen ${year} `), badge);
+        }
+      }
+    }
     return year;
   }
 
@@ -2603,6 +2615,21 @@
     }
   }
 
+  async function loadAnnualSummaryHubIcon() {
+    const image = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error('No se pudo cargar el icono MGM Hub.'));
+        image.src = './icon-512.png';
+      });
+      return image.naturalWidth ? image : null;
+    } catch (error) {
+      console.warn('[MGM Resumen Anual] Se omitió el icono MGM Hub en la imagen:', error);
+      return null;
+    }
+  }
+
   function drawAnnualSummaryRoundedRect(context, x, y, width, height, radius, fill, stroke) {
     const r = Math.min(radius, width / 2, height / 2);
     context.beginPath();
@@ -2640,9 +2667,10 @@
   }
 
   async function renderAnnualSummaryCanvas(client, year) {
-    const [profileImage, logo] = await Promise.all([
+    const [profileImage, logo, hubIcon] = await Promise.all([
       loadAnnualSummaryAvatar(client),
-      loadAnnualSummaryLogo()
+      loadAnnualSummaryLogo(),
+      loadAnnualSummaryHubIcon()
     ]);
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
@@ -2670,16 +2698,19 @@
       const logoHeight = logo.naturalHeight * scale;
       context.drawImage(logo, 70 + (maxLogoWidth - logoWidth) / 2, 34 + (maxLogoHeight - logoHeight) / 2, logoWidth, logoHeight);
     }
+    if (hubIcon) {
+      context.save();
+      context.shadowColor = 'rgba(0, 0, 0, 0.22)';
+      context.shadowBlur = 18;
+      context.shadowOffsetY = 7;
+      context.drawImage(hubIcon, 900, 35, 110, 110);
+      context.restore();
+    }
     context.textBaseline = 'top';
     context.textAlign = 'right';
-    context.font = '900 43px Outfit, Arial, sans-serif';
-    context.fillStyle = '#ffffff';
-    context.fillText('MGM', 885, 54);
-    context.fillStyle = '#fde68a';
-    context.fillText('HUB', 1010, 54);
     context.font = '800 15px Outfit, Arial, sans-serif';
     context.fillStyle = '#dbeafe';
-    context.fillText('TU RESUMEN', 1010, 109);
+    context.fillText('TU RESUMEN', 1010, 153);
 
     const centerX = 540;
     const avatarY = 250;
@@ -7637,6 +7668,27 @@
     return true;
   }
 
+  function getNotificationTargetSection(notification) {
+    const section = String(notification.seccion || '').trim();
+    if (section) return section;
+
+    const rawUrl = String(notification.url || '').trim();
+    if (!rawUrl) return '';
+    try {
+      const targetUrl = new URL(rawUrl, window.location.href);
+      if (targetUrl.origin === window.location.origin) {
+        const tab = targetUrl.searchParams.get('tab') || targetUrl.searchParams.get('seccion');
+        if (tab) {
+          const sub = targetUrl.searchParams.get('sub') || targetUrl.searchParams.get('id');
+          return sub ? `${tab}:${sub}` : tab;
+        }
+      }
+    } catch (error) {
+      console.warn('[MGM Notificaciones] No se pudo interpretar la sección destino:', error);
+    }
+    return rawUrl;
+  }
+
   // Actualizar el globito rojo de la campana (solo cuenta notifs en ventana de tiempo)
   function updateNotifBadge() {
     const badge = document.getElementById('notif-badge');
@@ -7650,11 +7702,11 @@
     }
 
     // Actualizar burbujas de los iconos del home
-    const counts = { puntos: 0, premios: 0, agenda: 0, misiones: 0, maestria: 0, promos: 0, rma: 0, rastreo: 0, magie: 0, toolbox: 0, fiesta: 0 };
+    const counts = { puntos: 0, premios: 0, agenda: 0, misiones: 0, maestria: 0, promos: 0, rma: 0, rastreo: 0, magie: 0, toolbox: 0, fiesta: 0, 'resumen-anual': 0 };
 
     const notifsActivas = state.notifications.filter(n => notifEnVentana(n));
     notifsActivas.forEach(n => {
-      let seccion = (n.seccion || n.url || '').trim();
+      let seccion = getNotificationTargetSection(n);
       const titleLower = (n.title || '').toLowerCase();
       const bodyLower = (n.body || '').toLowerCase();
       const combinedText = `${titleLower} ${bodyLower}`;
@@ -7849,6 +7901,7 @@
 
     // Configuración visual por sección destino
     const SECC_CFG = {
+      'resumen-anual': { icon: 'fa-chart-pie', color: '#4f46e5', badgeText: '✨ Resumen anual', badgeBg: '#e0e7ff', badgeTxt: '#4338ca' },
       maestria: { icon: 'fa-award', color: '#d97706', badgeText: '🎖️ Maestría', badgeBg: '#fef3c7', badgeTxt: '#b45309' },
       rastreo: { icon: 'fa-box-open', color: '#0284c7', badgeText: '📦 Rastreo', badgeBg: '#e0f2fe', badgeTxt: '#0369a1' },
       magie: { icon: 'fa-robot', color: '#8b5cf6', badgeText: '🤖 Magie IA', badgeBg: '#ede9fe', badgeTxt: '#6d28d9' },
@@ -7867,7 +7920,7 @@
 
     list.innerHTML = visibles.map(n => {
       // Usar campo seccion o url del backend; fallback: inferir por contenido
-      let seccion = (n.seccion || n.url || '').trim();
+      let seccion = getNotificationTargetSection(n);
       const titleLower = (n.title || '').toLowerCase();
       const bodyLower = (n.body || '').toLowerCase();
       const combinedText = `${titleLower} ${bodyLower}`;

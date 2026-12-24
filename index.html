@@ -462,8 +462,10 @@
 
       <div class="quick-grid">
         <div class="quick-card annual-summary-home-card" data-card-id="resumen-anual" onclick="switchMainTab('resumen-anual')" style="display:none;">
-          <div class="card-icon-pill" style="background:linear-gradient(135deg,#dbeafe,#ede9fe);color:#4f46e5;">
+          <div class="card-icon-pill" style="background:linear-gradient(135deg,#dbeafe,#ede9fe);color:#4f46e5;position:relative;">
             <i class="fa-solid fa-chart-pie"></i>
+            <span id="badge-home-resumen-anual"
+              style="display:none; position:absolute; top:-6px; right:-6px; background:#EF4444; color:white; font-size:10px; font-weight:800; min-width:18px; height:18px; border-radius:9px; padding:0 4px; align-items:center; justify-content:center; border:2px solid white; box-shadow:0 2px 4px rgba(239,68,68,0.3);"></span>
           </div>
           <div>
             <div class="card-title" id="annual-summary-home-title">Mi resumen anual</div>
@@ -7670,7 +7672,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=responsive-22"></script>
+  <script src="app.js?v=responsive-24"></script>
   <script src="netport-calculator.js?v=1"></script>
   <script src="mgm-dori-calculator.js?v=1"></script>
   <script src="mgm-poe-calculator.js?v=1"></script>
