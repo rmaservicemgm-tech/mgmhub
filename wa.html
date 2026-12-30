@@ -108,16 +108,10 @@
 
   <script>
     (function () {
-      // 1. ASESORES CONFIGURADOS (Luris y Kity)
-      var ASESORES = [
-        { nombre: 'Luris', tel: '50762540412' },
-        { nombre: 'Kity',  tel: '50760090401' }
-      ];
-
       // URL del Web App de Google Apps Script para registrar conteo en el Sheet
       var GAS_URL = 'https://script.google.com/macros/s/AKfycbwMC3_lK9RHoCoRLtRrzOwjj8JqRTR61E1mB2NdP0cdDtf-00HykM0n9V0-KBymqe3ERQ/exec';
 
-      // 2. LEER PARÁMETROS DE LA URL
+      // 1. LEER PARÁMETROS DE LA URL
       var urlParams = new URLSearchParams(window.location.search);
       var promoParam = urlParams.get('promo') || urlParams.get('p') || 'General';
       var textParam = urlParams.get('text') || urlParams.get('t') || '';
@@ -128,40 +122,38 @@
             ? 'Hola, me interesa la promoción de MGM Hub: ' + promoParam
             : 'Hola, vi una promoción en MGM Hub y deseo más información.');
 
-      // 3. SELECCIÓN EQUITATIVA (ROUND-ROBIN CON LOCALSTORAGE + FALLBACK RANDOM)
-      var ultimoIdx = parseInt(localStorage.getItem('MGM_WA_LAST_TURN') || '-1', 10);
-      var nuevoIdx;
-
-      if (isNaN(ultimoIdx) || ultimoIdx < 0 || ultimoIdx >= ASESORES.length) {
-        nuevoIdx = Math.random() < 0.5 ? 0 : 1;
-      } else {
-        nuevoIdx = (ultimoIdx + 1) % ASESORES.length;
-      }
-
-      localStorage.setItem('MGM_WA_LAST_TURN', nuevoIdx.toString());
-      var asesorElegido = ASESORES[nuevoIdx];
-
-      // 4. CONSTRUIR ENLACE DE WHATSAPP
-      var waUrl = 'https://wa.me/' + asesorElegido.tel + '?text=' + encodeURIComponent(mensajeFinal);
-
-      // Actualizar UI por si el navegador bloquea la redirección automática
       var btn = document.getElementById('btn-redirect');
       var title = document.getElementById('title-text');
       var desc = document.getElementById('desc-text');
+      var query = '?action=assign_whatsapp'
+        + '&promo=' + encodeURIComponent(promoParam)
+        + '&text=' + encodeURIComponent(mensajeFinal)
+        + '&format=json';
 
-      if (btn) btn.href = waUrl;
-      if (title) title.innerText = 'Asignado: ' + asesorElegido.nombre;
-      if (desc) desc.innerText = 'Redirigiendo al chat de WhatsApp con ' + asesorElegido.nombre + '...';
+      fetch(GAS_URL + query, { cache: 'no-store' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('No se pudo contactar al servidor');
+          return response.json();
+        })
+        .then(function (data) {
+          if (!data.success || !data.asesor || !data.asesor.tel) {
+            throw new Error(data.error || 'No hay asesores activos configurados');
+          }
 
-      // 5. REGISTRAR CLIC EN GOOGLE SHEETS
-      var pingUrl = GAS_URL + '?promo=' + encodeURIComponent(promoParam) + '&asesor=' + encodeURIComponent(asesorElegido.nombre) + '&tel=' + encodeURIComponent(asesorElegido.tel) + '&format=json';
-      var beaconImg = new Image();
-      beaconImg.src = pingUrl;
+          var waUrl = 'https://wa.me/' + data.asesor.tel
+            + '?text=' + encodeURIComponent(mensajeFinal);
 
-      // 6. REDIRECCIÓN (700ms para garantizar que el servidor de Google reciba la solicitud)
-      setTimeout(function () {
-        window.location.replace(waUrl);
-      }, 700);
+          if (btn) btn.href = waUrl;
+          if (title) title.innerText = 'Asignado: ' + data.asesor.nombre;
+          if (desc) desc.innerText = 'Redirigiendo al chat de WhatsApp con ' + data.asesor.nombre + '...';
+
+          window.location.replace(waUrl);
+        })
+        .catch(function (error) {
+          if (title) title.innerText = 'Atención temporalmente no disponible';
+          if (desc) desc.innerText = error.message || 'No fue posible asignar un asesor.';
+          if (btn) btn.style.display = 'none';
+        });
     })();
   </script>
 
