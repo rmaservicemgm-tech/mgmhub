@@ -2095,7 +2095,9 @@
     btn.innerHTML = '<i class="fa-solid fa-badge-check"></i> Completar Registro & Iniciar Sesión';
 
     if (res.success) {
-      showAlert('reg-alert', 'success', res.message || '¡Registro exitoso! Iniciando tu sesión...');
+      const registrationMessage = res.message || '¡Registro exitoso! Iniciando tu sesión...';
+      showAlert('reg-alert', res.emailSubscriptionWarning ? 'warning' : 'success',
+        registrationMessage + (res.emailSubscriptionWarning ? ' ' + res.emailSubscriptionWarning : ''));
 
       const clientData = res.client || {
         nombre: data.nombre,

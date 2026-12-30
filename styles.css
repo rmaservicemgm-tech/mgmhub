@@ -1023,6 +1023,7 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 .app-alert.show { display: block; animation: viewIn 0.2s ease; }
 .app-alert.success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
 .app-alert.error   { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+.app-alert.warning { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
 
 .tx-history-box {
   background: var(--bg-surface);
