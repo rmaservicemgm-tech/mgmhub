@@ -1266,6 +1266,38 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   font-size: 15px; z-index: 20;
 }
 
+.rma-archived-modal .rma-archive-action {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 3px 8px var(--primary-blue-glow);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.rma-archived-modal .rma-archive-action:hover {
+  background: #005fbd;
+  box-shadow: 0 5px 12px var(--primary-blue-glow);
+  transform: translateY(-1px);
+}
+
+.rma-archived-modal .rma-archive-action:focus-visible {
+  outline: 2px solid var(--primary-blue);
+  outline-offset: 3px;
+}
+
 .event-detail-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   margin: 14px 0; background: var(--bg-page);
