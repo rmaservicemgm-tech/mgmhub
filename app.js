@@ -9959,22 +9959,84 @@ window.closeReferralQRModal = function () {
     if (dashboard) dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  function getRastreoCurrentUser() {
+    try {
+      return JSON.parse(localStorage.getItem('mgm_auth_user')) || (window.state && window.state.authUser);
+    } catch (error) {
+      console.warn('No se pudo leer la cuenta para gestionar el archivo de rastreo:', error);
+      return null;
+    }
+  }
+
+  async function postRastreoArchiveAction(payload) {
+    const response = await fetch(RASTREO_GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok || !result || !result.success) {
+      throw new Error(result && result.message ? result.message : 'No se pudo actualizar el archivo de rastreo.');
+    }
+    return result;
+  }
+
+  window.archivarRastreoCompartido = async function (idRastreo) {
+    const user = getRastreoCurrentUser();
+    const identificador = user && (user.cedula || user.email);
+    if (!identificador) throw new Error('Inicia sesión para archivar este paquete.');
+    return postRastreoArchiveAction({
+      action: 'archivar_rastreo',
+      id_rastreo: idRastreo,
+      identificador: identificador
+    });
+  };
+
+  window.restaurarRastreosArchivados = async function (idRastreo) {
+    const user = getRastreoCurrentUser();
+    const identificador = user && (user.cedula || user.email);
+    if (!identificador) throw new Error('Inicia sesión para restaurar paquetes archivados.');
+
+    try {
+      await postRastreoArchiveAction({
+        action: 'restaurar_rastreo',
+        id_rastreo: idRastreo || '',
+        identificador: identificador
+      });
+      if (typeof window.closeAppModal === 'function') window.closeAppModal('modal-rastreo-archivados');
+      if (typeof window.loadUserActiveRastreos === 'function') await window.loadUserActiveRastreos();
+      if (typeof window.showToast === 'function') {
+        window.showToast(idRastreo ? 'Paquete restaurado.' : 'Paquetes restaurados.', 'fa-solid fa-box-open');
+      }
+    } catch (error) {
+      console.error('No se pudieron restaurar los paquetes archivados:', error);
+      if (typeof window.showToast === 'function') {
+        window.showToast(error.message || 'No se pudieron restaurar los paquetes.', 'fa-solid fa-triangle-exclamation');
+      }
+    }
+  };
+
   window.quitarRastreoDeLista = function (rastreo, isDelete) {
     const modal = document.getElementById('modal-confirm-quitar-rma');
     if (!modal) {
       // Fallback si no está el modal en el DOM
       if (!confirm(isDelete ? '¿Seguro que deseas borrar este paquete de tu historial permanentemente?' : '¿Deseas archivar este paquete?')) return;
-      try {
-        const listKey = isDelete ? 'mgm_deleted_rastreos' : 'mgm_dismissed_rastreos';
-        let list = JSON.parse(localStorage.getItem(listKey) || '[]');
-        if (!list.includes(rastreo)) {
-          list.push(rastreo);
-          localStorage.setItem(listKey, JSON.stringify(list));
-        }
+      const action = isDelete
+        ? Promise.resolve().then(() => {
+            const list = JSON.parse(localStorage.getItem('mgm_deleted_rastreos') || '[]');
+            if (!list.includes(rastreo)) {
+              list.push(rastreo);
+              localStorage.setItem('mgm_deleted_rastreos', JSON.stringify(list));
+            }
+          })
+        : window.archivarRastreoCompartido(rastreo);
+      action.then(() => {
         if (window.loadUserActiveRastreos) window.loadUserActiveRastreos();
-      } catch (e) {
-        console.error('Error modificando rastreo:', e);
-      }
+      }).catch(error => {
+        console.error('Error modificando rastreo:', error);
+        if (typeof window.showToast === 'function') {
+          window.showToast(error.message || 'No se pudo archivar el paquete.', 'fa-solid fa-triangle-exclamation');
+        }
+      });
       return;
     }
 
@@ -10002,18 +10064,24 @@ window.closeReferralQRModal = function () {
     }
 
     if (btnOk) {
-      btnOk.onclick = function () {
+      btnOk.onclick = async function () {
         modal.classList.remove('active');
         try {
-          const listKey = isDelete ? 'mgm_deleted_rastreos' : 'mgm_dismissed_rastreos';
-          let list = JSON.parse(localStorage.getItem(listKey) || '[]');
-          if (!list.includes(rastreo)) {
-            list.push(rastreo);
-            localStorage.setItem(listKey, JSON.stringify(list));
+          if (isDelete) {
+            const list = JSON.parse(localStorage.getItem('mgm_deleted_rastreos') || '[]');
+            if (!list.includes(rastreo)) {
+              list.push(rastreo);
+              localStorage.setItem('mgm_deleted_rastreos', JSON.stringify(list));
+            }
+          } else {
+            await window.archivarRastreoCompartido(rastreo);
           }
           if (window.loadUserActiveRastreos) window.loadUserActiveRastreos();
-        } catch (e) {
-          console.error('Error modificando rastreo:', e);
+        } catch (error) {
+          console.error('Error modificando rastreo:', error);
+          if (typeof window.showToast === 'function') {
+            window.showToast(error.message || 'No se pudo archivar el paquete.', 'fa-solid fa-triangle-exclamation');
+          }
         }
       };
     }
@@ -10069,76 +10137,156 @@ window.closeReferralQRModal = function () {
     if (toggleWrap) toggleWrap.style.display = "block";
 
     try {
-      const res = await fetch(`${RASTREO_GAS_URL}?action=buscar_cedula&cedula=${encodeURIComponent(user.cedula)}`);
-      const payload = await res.json();
+      const query = new URLSearchParams({
+        action: 'buscar_cedula',
+        cedula: user.cedula || '',
+        email: user.email || ''
+      });
+      const response = await fetch(`${RASTREO_GAS_URL}?${query.toString()}`);
+      const payload = await response.json();
+      if (!response.ok || !payload || payload.success === false || !Array.isArray(payload.data)) {
+        throw new Error(payload && payload.message ? payload.message : 'No se pudieron cargar tus envíos.');
+      }
 
-      let dismissed = [];
-      let deleted = [];
+      const ownedItems = payload.data;
+      const itemIds = new Set(ownedItems.map(item => String(item.id_rastreo || '').trim().toUpperCase()));
+      const deleted = new Set();
+      let legacyDismissed = [];
       try {
-        dismissed = JSON.parse(localStorage.getItem('mgm_dismissed_rastreos') || '[]');
-        deleted = JSON.parse(localStorage.getItem('mgm_deleted_rastreos') || '[]');
-      } catch (e) { }
+        JSON.parse(localStorage.getItem('mgm_deleted_rastreos') || '[]')
+          .forEach(id => deleted.add(String(id || '').trim().toUpperCase()));
+        legacyDismissed = JSON.parse(localStorage.getItem('mgm_dismissed_rastreos') || '[]')
+          .map(id => String(id || '').trim())
+          .filter(id => itemIds.has(id.toUpperCase()));
+      } catch (error) {
+        console.warn('No se pudieron leer las listas locales anteriores de rastreo:', error);
+      }
 
-      if (payload.error || !payload.data || payload.data.length === 0) {
-        if (container) container.innerHTML = `
-          <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 16px; padding: 30px 20px; text-align: center;">
-            <div style="background: #E2E8F0; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: #64748B;">
-              <span class="material-icons-round" style="font-size:24px;">local_shipping</span>
-            </div>
-            <h4 style="margin:0 0 6px 0; font-size:15px; color:#334155;">Sin envíos activos</h4>
-            <p style="margin:0; font-size:13px; color:#64748B; line-height:1.4;">No encontramos pedidos asociados a tu cuenta. Puedes usar la búsqueda manual.</p>
-          </div>
-        `;
-      } else {
-        let changed = false;
-        const now = new Date();
-        const itemsVisibles = payload.data.filter(item => {
-          const numRastreo = String(item.id_rastreo).trim();
-          if (deleted.includes(numRastreo) || dismissed.includes(numRastreo)) return false;
+      const archivedIds = new Set(
+        Array.isArray(payload.archivados)
+          ? payload.archivados.map(id => String(id || '').trim().toUpperCase()).filter(Boolean)
+          : []
+      );
 
-          const estado = getRastreoEstadoInfo(item.estado);
-          if (estado.progress === 100 && item.fecha_actualizacion) {
-            let parts = item.fecha_actualizacion.split(/[\/ -]/);
-            let dObj = null;
-            if (parts.length >= 3) {
-              // Assume DD/MM/YYYY or YYYY-MM-DD
-              if (parts[0].length === 4) dObj = new Date(parts[0], parts[1]-1, parts[2]);
-              else dObj = new Date(parts[2], parts[1]-1, parts[0]);
-            }
-            if (dObj && !isNaN(dObj.getTime())) {
-              const diffDays = (now - dObj) / (1000 * 60 * 60 * 24);
-              if (diffDays > 30) {
-                dismissed.push(numRastreo);
-                changed = true;
-                return false;
-              }
-            }
+      const pendingLegacyIds = legacyDismissed.filter(id => !archivedIds.has(id.toUpperCase()));
+      if (pendingLegacyIds.length) {
+        try {
+          const migrated = await fetch(RASTREO_GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'archivar_rastreos',
+              ids: pendingLegacyIds,
+              identificador: user.cedula || user.email
+            })
+          });
+          const migrationResult = await migrated.json();
+          if (!migrated.ok || !migrationResult || !Array.isArray(migrationResult.archivados)) {
+            throw new Error(migrationResult && migrationResult.message ? migrationResult.message : 'No se pudieron sincronizar los archivados anteriores.');
           }
-          return true;
-        });
-
-        if (changed) {
-          localStorage.setItem('mgm_dismissed_rastreos', JSON.stringify(dismissed));
+          migrationResult.archivados.forEach(id => archivedIds.add(String(id).trim().toUpperCase()));
+          const migratedIds = new Set(migrationResult.archivados.map(id => String(id).trim().toUpperCase()));
+          legacyDismissed = legacyDismissed.filter(id => !migratedIds.has(id.toUpperCase()));
+          if (legacyDismissed.length) localStorage.setItem('mgm_dismissed_rastreos', JSON.stringify(legacyDismissed));
+          else localStorage.removeItem('mgm_dismissed_rastreos');
+          if (migrationResult.errores && migrationResult.errores.length) {
+            console.warn('Algunos archivados locales de rastreo no pudieron sincronizarse:', migrationResult.errores);
+          }
+        } catch (error) {
+          console.warn('No se pudieron sincronizar todavía los archivados locales de rastreo:', error);
         }
+      }
 
-        if (container) {
-          if (itemsVisibles.length === 0) {
-            container.innerHTML = `
-              <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 16px; padding: 30px 20px; text-align: center;">
-                <div style="background: #E2E8F0; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: #64748B;">
-                  <span class="material-icons-round" style="font-size:24px;">inventory_2</span>
+      legacyDismissed.forEach(id => archivedIds.add(id.toUpperCase()));
+      const archivedItems = ownedItems.filter(item => {
+        const id = String(item.id_rastreo || '').trim().toUpperCase();
+        return id && archivedIds.has(id) && !deleted.has(id);
+      });
+      const visibleItems = ownedItems.filter(item => {
+        const id = String(item.id_rastreo || '').trim().toUpperCase();
+        return id && !archivedIds.has(id) && !deleted.has(id);
+      });
+
+      const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[character]);
+      const archivedSection = archivedItems.length ? `
+        <button type="button" class="rma-open-archives rastreo-open-archives" style="
+          display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+          margin-top:12px;padding:12px 14px;background:var(--bg-surface);
+          border:1px solid var(--border-light);border-radius:14px;color:var(--text-dark);
+          font:inherit;font-size:13px;font-weight:700;cursor:pointer;">
+          <span><i class="fa-solid fa-box-archive" style="margin-right:7px;color:#0284C7;"></i>
+            Envíos archivados (${archivedItems.length})</span>
+          <span style="color:#0284C7;white-space:nowrap;">Abrir <i class="fa-solid fa-chevron-right" style="font-size:10px;"></i></span>
+        </button>` : '';
+
+      const archiveModal = document.getElementById('modal-rastreo-archivados');
+      const archiveList = document.getElementById('rastreo-archived-list');
+      const archiveCount = document.getElementById('rastreo-archived-count');
+      const restoreAllButton = document.getElementById('rastreo-restore-all');
+      if (archiveList) {
+        archiveList.innerHTML = archivedItems.map(item => `
+          <div class="rma-item-card rastreo-archived-item" style="margin-bottom:10px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <div style="min-width:0;">
+                <div style="font-weight:800;color:var(--text-main);">${escapeHtml(item.id_rastreo)}</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+                  Factura: ${escapeHtml(item.factura || 'N/A')} · ${escapeHtml(getRastreoEstadoInfo(item.estado).label)}
                 </div>
-                <h4 style="margin:0 0 6px 0; font-size:15px; color:#334155;">Historial Limpio</h4>
-                <p style="margin:0; font-size:13px; color:#64748B; line-height:1.4;">Tus paquetes entregados de más de 30 días han sido archivados automáticamente.</p>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+                  ${escapeHtml(item.fecha_completado || item.fecha_actualizacion || '')}
+                </div>
               </div>
-            `;
-          } else {
-            container.innerHTML = `<div class="rma-equipos-list">${itemsVisibles.map(buildRastreoCard).join('')}</div>`;
+              <button type="button" class="btn-action-ver rma-archive-action rastreo-restore-one"
+                data-rastreo="${escapeHtml(item.id_rastreo)}" style="flex-shrink:0;">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                <span>Restaurar</span>
+              </button>
+            </div>
+          </div>
+        `).join('') || '<div style="padding:24px;text-align:center;color:var(--text-muted);">No hay envíos archivados.</div>';
+        archiveList.querySelectorAll('.rastreo-restore-one').forEach(button => {
+          button.addEventListener('click', () => window.restaurarRastreosArchivados(button.dataset.rastreo));
+        });
+      }
+      if (archiveCount) archiveCount.textContent = String(archivedItems.length);
+      if (restoreAllButton) {
+        restoreAllButton.style.display = archivedItems.length > 1 ? 'inline-flex' : 'none';
+        restoreAllButton.parentElement.style.display = archivedItems.length > 1 ? 'block' : 'none';
+        restoreAllButton.onclick = () => window.restaurarRastreosArchivados();
+      }
+
+      if (container) {
+        container.innerHTML = visibleItems.length
+          ? `<div class="rma-equipos-list">${visibleItems.map(buildRastreoCard).join('')}</div>`
+          : `<div style="background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:16px;padding:30px 20px;text-align:center;">
+              <div style="background:#E2E8F0;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#64748B;">
+                <span class="material-icons-round" style="font-size:24px;">inventory_2</span>
+              </div>
+              <h4 style="margin:0 0 6px;font-size:15px;color:#334155;">Sin envíos activos</h4>
+              <p style="margin:0;font-size:13px;color:#64748B;line-height:1.4;">Tus paquetes completados se conservan en el archivo.</p>
+            </div>`;
+        if (archivedSection) {
+          container.insertAdjacentHTML('beforeend', archivedSection);
+          const openButton = container.querySelector('.rastreo-open-archives');
+          if (openButton && archiveModal) {
+            openButton.addEventListener('click', () => {
+              if (typeof window.openAppModal === 'function') window.openAppModal('modal-rastreo-archivados');
+              else archiveModal.classList.add('active');
+            });
           }
         }
       }
-    } catch (err) {
-      if (container) container.innerHTML = `<div style="color: #EF4444; text-align:center; padding: 15px; font-size:13px;">Error de conexión con el servidor.</div>`;
+    } catch (error) {
+      console.error('No se pudieron cargar los envíos del cliente:', error);
+      if (container) {
+        container.innerHTML = '<div style="color:#EF4444;text-align:center;padding:15px;font-size:13px;"></div>';
+        container.firstElementChild.textContent = error.message || 'Error de conexión con el servidor.';
+      }
     }
   };
 

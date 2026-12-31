@@ -3112,7 +3112,7 @@
                               ${escapeRmaHtml(r.actualizacion || r.fecha || '')}
                             </div>
                           </div>
-                          <button type="button" class="btn-action-ver rma-restore-one"
+                          <button type="button" class="btn-action-ver rma-archive-action rma-restore-one"
                             data-rma="${escapeRmaHtml(r.rma)}" style="flex-shrink:0;">
                             <span class="material-icons-round" style="font-size:14px;">unarchive</span>
                             <span>Restaurar</span>
@@ -5333,7 +5333,7 @@
          SPLASHSCREEN INTELIGENTE DE BIENVENIDA / OFERTAS
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
 
-    <div class="app-modal" id="modal-rma-archivados" role="dialog" aria-modal="true"
+    <div class="app-modal rma-archived-modal" id="modal-rma-archivados" role="dialog" aria-modal="true"
       aria-labelledby="modal-rma-archivados-title">
       <div class="modal-content-card" style="padding:0;display:flex;flex-direction:column;max-height:82vh;overflow:hidden;">
         <div style="padding:16px 52px 14px 18px;border-bottom:1px solid var(--border-light);position:relative;">
@@ -5346,8 +5346,29 @@
         </div>
         <div id="rma-archived-list" style="padding:12px;overflow-y:auto;flex:1;background:var(--bg-page);"></div>
         <div style="padding:12px;border-top:1px solid var(--border-light);text-align:center;">
-          <button type="button" id="rma-restore-all" class="btn-action-ver" style="margin:0 auto;">
+          <button type="button" id="rma-restore-all" class="btn-action-ver rma-archive-action" style="margin:0 auto;">
             <span class="material-icons-round" style="font-size:14px;">unarchive</span>
+            <span>Restaurar todos</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-modal rma-archived-modal" id="modal-rastreo-archivados" role="dialog" aria-modal="true"
+      aria-labelledby="modal-rastreo-archivados-title">
+      <div class="modal-content-card" style="padding:0;display:flex;flex-direction:column;max-height:82vh;overflow:hidden;">
+        <div style="padding:16px 52px 14px 18px;border-bottom:1px solid var(--border-light);position:relative;">
+          <h3 id="modal-rastreo-archivados-title" style="margin:0;color:var(--text-dark);font-size:17px;font-weight:800;">
+            Envíos archivados (<span id="rastreo-archived-count" style="color:#0284C7;"></span>)
+          </h3>
+          <p style="margin:4px 0 0;color:var(--text-muted);font-size:12px;">Puedes restaurarlos individualmente cuando los necesites.</p>
+          <button class="modal-close-x" type="button" onclick="closeAppModal('modal-rastreo-archivados')"
+            aria-label="Cerrar envíos archivados">✕</button>
+        </div>
+        <div id="rastreo-archived-list" style="padding:12px;overflow-y:auto;flex:1;background:var(--bg-page);"></div>
+        <div style="padding:12px;border-top:1px solid var(--border-light);text-align:center;">
+          <button type="button" id="rastreo-restore-all" class="btn-action-ver rma-archive-action" style="margin:0 auto;">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
             <span>Restaurar todos</span>
           </button>
         </div>
