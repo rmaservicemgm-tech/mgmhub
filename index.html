@@ -3083,35 +3083,67 @@
                   "'": '&#39;'
                 })[character]);
                 const archivedSection = rmasArchivados.length ? `
-                  <section style="margin-top:18px;text-align:left;">
-                    <div style="font-size:13px;font-weight:700;color:var(--text-main);margin:0 0 8px;">
-                      Servicios archivados (${rmasArchivados.length})
-                    </div>
-                    ${rmasArchivados.map(r => `
-                      <div class="rma-item-card" style="margin-bottom:8px;">
-                        <div style="font-weight:700;color:var(--text-main);">${escapeRmaHtml(r.rma)}</div>
-                        <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
-                          ${escapeRmaHtml(r.producto || 'Servicio técnico')} · ${escapeRmaHtml(r.estado || 'Cerrado')}
-                        </div>
-                        <button type="button" class="btn-action-ver rma-restore-one"
-                          data-rma="${escapeRmaHtml(r.rma)}" style="margin-top:8px;">
-                          <span class="material-icons-round" style="font-size:14px;">unarchive</span>
-                          <span>Restaurar</span>
-                        </button>
-                      </div>
-                    `).join('')}
-                    <button type="button" class="rma-restore-all"
-                      style="display:block;margin:10px auto 0;background:none;border:none;color:var(--primary);font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline;">
-                      Restaurar todos los servicios archivados
-                    </button>
-                  </section>` : '';
+                  <button type="button" class="rma-open-archives" style="
+                    display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+                    margin-top:12px;padding:12px 14px;background:var(--bg-surface);
+                    border:1px solid var(--border-light);border-radius:14px;color:var(--text-dark);
+                    font:inherit;font-size:13px;font-weight:700;cursor:pointer;">
+                    <span><i class="fa-solid fa-box-archive" style="margin-right:7px;color:var(--primary-blue);"></i>
+                      Servicios archivados (${rmasArchivados.length})</span>
+                    <span style="color:var(--primary-blue);white-space:nowrap;">Abrir <i class="fa-solid fa-chevron-right" style="font-size:10px;"></i></span>
+                  </button>` : '';
                 const connectRestoreButtons = () => {
-                  listEl.querySelectorAll('.rma-restore-one').forEach(button => {
-                    button.addEventListener('click', () => window.restaurarRmasOcultos(button.dataset.rma));
-                  });
-                  const restoreAllButton = listEl.querySelector('.rma-restore-all');
+                  const openArchivesButton = listEl.querySelector('.rma-open-archives');
+                  const archiveModal = document.getElementById('modal-rma-archivados');
+                  const archiveList = document.getElementById('rma-archived-list');
+                  const archiveCount = document.getElementById('rma-archived-count');
+                  const restoreAllButton = document.getElementById('rma-restore-all');
+
+                  if (archiveList) {
+                    archiveList.innerHTML = rmasArchivados.map(r => `
+                      <div class="rma-item-card" style="margin-bottom:10px;">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+                          <div>
+                            <div style="font-weight:800;color:var(--text-main);">${escapeRmaHtml(r.rma)}</div>
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+                              ${escapeRmaHtml(r.producto || 'Servicio técnico')} · ${escapeRmaHtml(r.estado || 'Cerrado')}
+                            </div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+                              ${escapeRmaHtml(r.actualizacion || r.fecha || '')}
+                            </div>
+                          </div>
+                          <button type="button" class="btn-action-ver rma-restore-one"
+                            data-rma="${escapeRmaHtml(r.rma)}" style="flex-shrink:0;">
+                            <span class="material-icons-round" style="font-size:14px;">unarchive</span>
+                            <span>Restaurar</span>
+                          </button>
+                        </div>
+                      </div>
+                    `).join('') || '<div style="padding:24px;text-align:center;color:var(--text-muted);">No hay servicios archivados.</div>';
+                    archiveList.querySelectorAll('.rma-restore-one').forEach(button => {
+                      button.addEventListener('click', () => {
+                        if (typeof window.closeAppModal === 'function') window.closeAppModal('modal-rma-archivados');
+                        window.restaurarRmasOcultos(button.dataset.rma);
+                      });
+                    });
+                  }
+                  if (archiveCount) archiveCount.textContent = String(rmasArchivados.length);
                   if (restoreAllButton) {
-                    restoreAllButton.addEventListener('click', () => window.restaurarRmasOcultos());
+                    restoreAllButton.style.display = rmasArchivados.length > 1 ? 'inline-flex' : 'none';
+                    restoreAllButton.parentElement.style.display = rmasArchivados.length > 1 ? 'block' : 'none';
+                    restoreAllButton.onclick = () => {
+                      if (typeof window.closeAppModal === 'function') window.closeAppModal('modal-rma-archivados');
+                      window.restaurarRmasOcultos();
+                    };
+                  }
+                  if (openArchivesButton && archiveModal) {
+                    openArchivesButton.addEventListener('click', () => {
+                      if (typeof window.openAppModal === 'function') {
+                        window.openAppModal('modal-rma-archivados');
+                      } else {
+                        archiveModal.classList.add('active');
+                      }
+                    });
                   }
                 };
 
@@ -5300,6 +5332,27 @@
     <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
          SPLASHSCREEN INTELIGENTE DE BIENVENIDA / OFERTAS
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+
+    <div class="app-modal" id="modal-rma-archivados" role="dialog" aria-modal="true"
+      aria-labelledby="modal-rma-archivados-title">
+      <div class="modal-content-card" style="padding:0;display:flex;flex-direction:column;max-height:82vh;overflow:hidden;">
+        <div style="padding:16px 52px 14px 18px;border-bottom:1px solid var(--border-light);position:relative;">
+          <h3 id="modal-rma-archivados-title" style="margin:0;color:var(--text-dark);font-size:17px;font-weight:800;">
+            Servicios archivados (<span id="rma-archived-count" style="color:var(--primary-blue);"></span>)
+          </h3>
+          <p style="margin:4px 0 0;color:var(--text-muted);font-size:12px;">Puedes restaurarlos individualmente cuando los necesites.</p>
+          <button class="modal-close-x" type="button" onclick="closeAppModal('modal-rma-archivados')"
+            aria-label="Cerrar servicios archivados">✕</button>
+        </div>
+        <div id="rma-archived-list" style="padding:12px;overflow-y:auto;flex:1;background:var(--bg-page);"></div>
+        <div style="padding:12px;border-top:1px solid var(--border-light);text-align:center;">
+          <button type="button" id="rma-restore-all" class="btn-action-ver" style="margin:0 auto;">
+            <span class="material-icons-round" style="font-size:14px;">unarchive</span>
+            <span>Restaurar todos</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div id="imou-splash">
       <div class="splash-card-inner">
